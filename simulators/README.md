@@ -23,7 +23,7 @@ run             a cada ciclo, altera a disponibilidade dos hotéis e a ocupaçã
                 restaurantes e bares; termina com SIGTERM ou Ctrl+C
 ```
 
-Alvos: `hotels`, `restaurants`, `events`, `beaches` ou `all`. O `seed all` segue esta ordem, porque os eventos usam bares e restaurantes como local. Para rodar um alvo sozinho, respeite a mesma ordem: `hotels`, `restaurants`, `events`, `beaches`.
+Alvos: `hotels`, `restaurants`, `events`, `beaches`, `reports` ou `all`. O `seed all` segue esta ordem, porque os eventos usam bares e restaurantes como local e os laudos usam praias e pontos de coleta. Para rodar `reports` sozinho, execute `seed beaches` antes.
 
 O `seed` termina com código 1 se alguma requisição falhar. O `check` imprime uma linha `OK` ou `FALHA` por verificação e termina com código 1 se alguma falhar.
 
@@ -41,6 +41,8 @@ events        40 eventos em 60 dias            shows em bares, oficinas comunit�
 beaches       2 estações meteorológicas,       praias na orla, cada uma ligada à estação mais
               6 praias, 2 pontos de coleta     próxima; pontos de coleta a até 300 m da praia
               por praia
+reports       3 laudos entre 6 praias          resultado oficial simulado e validade de 7 dias;
+                                                cada laudo referencia um ponto de coleta
 ```
 
 ### Zonas
@@ -76,6 +78,10 @@ congresso   restante        centro de convenções na Orla Central     2 a 3 dia
 
 Dois eventos ficam com `eventStatus` `cancelled` e um com `postponed`. Os congressos usam a categoria `conference`.
 
+### Laudos de balneabilidade
+
+O alvo `reports` escolhe praias alternadas, limitado à metade das praias e a `SIM_REPORTS`. Cada praia escolhida recebe um laudo vinculado à praia e, quando houver, a um de seus pontos de coleta. O `seed` cria o laudo uma vez; se ele já existir, confere se os dados são iguais. Como a API ainda não oferece atualização de laudos, dados divergentes são tratados como falha. O `check` consulta cada laudo pela API. Esses laudos não atualizam `BathingStatus` nesta etapa.
+
 ## Variáveis
 
 As variáveis podem ficar no `docker/.env` ou no ambiente do shell.
@@ -96,6 +102,7 @@ SIM_EVENT_DAYS        60             dias do período dos eventos (mínimo 7)
 SIM_STATIONS          2              quantidade de estações meteorológicas
 SIM_BEACHES           6              quantidade de praias
 SIM_POINTS_PER_BEACH  2              pontos de coleta por praia
+SIM_REPORTS           3              máximo de laudos; nunca cobre todas as praias
 ```
 
 ## Comportamento

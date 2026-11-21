@@ -354,6 +354,7 @@ documentURL         Property      texto                                         
 
 - Regra: collectionDate <= validFrom < validUntil.
 - Regra: o laudo só prevalece entre validFrom e validUntil (política na TASK-10).
+- Na API, o id curto usa `<praia>:<laudo>`. `refBeach` deve corresponder à praia do id; se houver `refPointOfInterest`, ele deve ser um ponto de coleta ligado à mesma praia. O cadastro e a consulta não atualizam `BathingStatus` nesta etapa.
 
 Descrições dos atributos:
 

@@ -81,7 +81,7 @@ Detalhes, atributos e relacionamentos em [`pkg/docs/modelos.md`](pkg/docs/modelo
 
 ## Balneabilidade
 
-Laudo oficial e estimativa por sondas são consolidados em um único `BathingStatus` por praia, com os estados `proper`, `improper`, `alert` e `indeterminate`. Um laudo válido prevalece. A estimativa **não é laudo oficial** e é sempre marcada como tal. Períodos de restrição são registrados como eventos.
+O modelo prevê consolidar laudos oficiais e estimativas por sondas em um único `BathingStatus` por praia, com os estados `proper`, `improper`, `alert` e `indeterminate`. Um laudo válido deve prevalecer; a estimativa **não é laudo oficial**. Nesta etapa, a API cadastra e consulta laudos, mas ainda não atualiza o estado a partir deles. A rota de `BathingStatus` devolve apenas um exemplo mockado.
 
 ## Estrutura do repositório
 
@@ -89,7 +89,7 @@ Laudo oficial e estimativa por sondas são consolidados em um único `BathingSta
 pkg/           @context, vocabulário schema.org, JSON Schemas, exemplos NGSI-LD e validador
 docker/        Docker Compose da stack (Orion-LD, MongoDB, Mosquitto, IoT Agent, QuantumLeap, CrateDB, servidor de contextos) e smoke test
 api/           API da plataforma
-simulators/    simuladores de hotéis, restaurantes e bares, eventos e praias (laudos e sondas na TASK-11)
+simulators/    simuladores de hotéis, restaurantes e bares, eventos, praias e laudos (sondas na TASK-11)
 llm/           serviço de roteiros
 docs/          arquitetura, modelos e decisões
 ```
@@ -127,10 +127,12 @@ Rota                                              Modelo NGSI-LD                
 /v1/restaurants, /v1/bars                         PointOfInterest (category)      bares-restaurantes
 /v1/events                                        Event                           produtor-cultural
 /v1/beaches                                       Beach                           gestor-governo
+/v1/bathing-reports                               BathingReport                   gestor-governo
+/v1/bathing-status                                BathingStatus (mock)            só leitura
 /v1/sampling-points, /v1/weather-stations         PointOfInterest (category)      gestor-governo
 ```
 
-As rotas aceitam e devolvem um formato JSON simplificado; `?format=normalized` devolve NGSI-LD. Toda rota exige token, exceto `/health`. Escrita exige o papel do recurso, e alteração e remoção exigem ser o dono do registro.
+As rotas aceitam e devolvem um formato JSON simplificado; `?format=normalized` devolve NGSI-LD. `POST /v1/bathing-reports` recebe `id` no formato `<praia>:<laudo>`; `GET /v1/bathing-reports/{id}` consulta um laudo e `GET /v1/bathing-reports?beach=<praia>` filtra a lista. A rota de estado oferece `GET /v1/bathing-status` e `GET /v1/bathing-status/{praia}`, ainda com mock. Toda rota exige token, exceto `/health`. Escrita exige o papel do recurso, e alteração e remoção exigem ser o dono do registro.
 
 Para validar os modelos de dados:
 
@@ -141,7 +143,7 @@ python3 -I pkg/tools/validate.py
 
 ### Simuladores
 
-Com a stack no ar, os simuladores carregam dados de hotéis, restaurantes e bares, eventos e praias pela API e verificam o resultado. Os comandos rodam a partir da pasta `docker/`:
+Com a stack no ar, os simuladores carregam dados de hotéis, restaurantes e bares, eventos, praias e laudos pela API e verificam o resultado. Por padrão, são três laudos para seis praias; `SIM_REPORTS` limita a quantidade sem cobrir todas as praias. Os comandos rodam a partir da pasta `docker/`:
 
 ```bash
 docker compose --profile sim run --rm --build simulator seed all

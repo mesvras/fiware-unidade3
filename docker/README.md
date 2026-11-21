@@ -41,7 +41,7 @@ Papel               Escreve em
 hotelaria           /v1/hotels (e tipos de quarto e disponibilidade)
 bares-restaurantes  /v1/restaurants, /v1/bars
 produtor-cultural   /v1/events
-gestor-governo      /v1/beaches, /v1/sampling-points, /v1/weather-stations
+gestor-governo      /v1/beaches, /v1/sampling-points, /v1/weather-stations, /v1/bathing-reports
 ```
 
 Qualquer usuário autenticado lê.
@@ -93,6 +93,8 @@ O script usa o tenant `smoketest` e remove tudo o que cria. Ele verifica:
 ## Simuladores
 
 O serviço `simulator` fica no perfil `sim` e só sobe com `run`. Ele roda na rede interna, sem porta publicada, e só acessa a API (`http://api:8000`). As variáveis `SIM_*` vêm do `.env` ou do ambiente do shell.
+
+O alvo `reports` gera laudos para parte das praias. Para executá-lo isoladamente, rode `seed beaches` antes; `seed all` já respeita essa ordem. A quantidade máxima vem de `SIM_REPORTS` (padrão 3).
 
 ```bash
 docker compose --profile sim run --rm --build simulator seed all   # cria ou atualiza os dados
