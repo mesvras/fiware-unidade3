@@ -26,6 +26,7 @@ class Config:
     stations: int = 2
     beaches: int = 6
     points_per_beach: int = 2
+    reports: int = 3
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -45,4 +46,5 @@ class Config:
             stations=_int("SIM_STATIONS", 2, 1),
             beaches=_int("SIM_BEACHES", 6),
             points_per_beach=_int("SIM_POINTS_PER_BEACH", 2),
+            reports=_int("SIM_REPORTS", 3),
         )

@@ -4,11 +4,11 @@ import logging
 import signal
 import sys
 
-from . import beaches, events, hotels, venues
+from . import bathing_reports, beaches, events, hotels, venues
 from .client import ApiClient
 from .config import Config
 
-TARGETS = {"hotels": hotels, "restaurants": venues, "events": events, "beaches": beaches}
+TARGETS = {"hotels": hotels, "restaurants": venues, "events": events, "beaches": beaches, "reports": bathing_reports}
 RUNNERS = (hotels.Runner, venues.Runner)
 
 log = logging.getLogger("sim")

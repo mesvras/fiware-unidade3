@@ -59,6 +59,20 @@ class ApiClient:
             return self._fail(f"{response.request.method} {response.request.url.path}: {response.status_code} {response.text}")
         return True
 
+    async def create_or_verify(self, post_path: str, item_path: str, body: dict) -> bool:
+        try:
+            response = await self.request("POST", post_path, json=body)
+            if response.status_code == 201:
+                return True
+            if response.status_code == 409:
+                existing = await self.request("GET", item_path)
+                if existing.status_code == 200 and all(existing.json().get(k) == v for k, v in body.items()):
+                    return True
+                return self._fail(f"GET {item_path}: laudo existente difere dos dados gerados")
+        except RequestFailed as e:
+            return self._fail(str(e))
+        return self._fail(f"POST {post_path}: {response.status_code} {response.text}")
+
     async def patch(self, path: str, body: dict) -> bool:
         try:
             response = await self.request("PATCH", path, json=body)
