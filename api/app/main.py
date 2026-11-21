@@ -8,7 +8,7 @@ from . import errors
 from .auth import Verifier, authenticate, writer
 from .config import settings
 from .orion import Orion, OrionUnavailable
-from .routers import availability, beaches, events, hotels, stations, venues
+from .routers import availability, bathing_reports, bathing_status, beaches, events, hotels, stations, venues
 
 class StripQuery(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
@@ -28,6 +28,8 @@ ROUTES = (
     (venues.bars, "bares-restaurantes"),
     (events.router, "produtor-cultural"),
     (beaches.router, "gestor-governo"),
+    (bathing_reports.router, "gestor-governo"),
+    (bathing_status.router, None),
     (stations.sampling_points, "gestor-governo"),
     (stations.weather_stations, "gestor-governo"),
 )

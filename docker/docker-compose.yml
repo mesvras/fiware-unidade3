@@ -254,6 +254,7 @@ services:
       API_URL: http://api:8000
       API_AUTH_URL: http://api-auth:8000
       IDP_URL: http://test-idp:8080
+      API_TENANT: ${API_TENANT:-}
 
 networks:
   internal:
