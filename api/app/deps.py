@@ -2,10 +2,15 @@ from fastapi import Request
 
 from .auth import Principal
 from .orion import Orion
+from .quantumleap import QuantumLeap
 
 
 def get_orion(request: Request) -> Orion:
     return request.app.state.orion
+
+
+def get_quantumleap(request: Request) -> QuantumLeap:
+    return request.app.state.quantumleap
 
 
 def current_principal(request: Request) -> Principal:

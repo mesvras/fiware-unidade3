@@ -8,6 +8,7 @@ from . import errors
 from .auth import Verifier, authenticate, writer
 from .config import settings
 from .orion import Orion, OrionUnavailable
+from .quantumleap import QuantumLeap
 from .routers import availability, bathing_reports, bathing_status, beaches, events, hotels, stations, venues
 
 class StripQuery(logging.Filter):
@@ -43,10 +44,12 @@ async def lifespan(app: FastAPI):
     if not settings.auth_enabled:
         log.warning("AUTENTICAÇÃO DESLIGADA (AUTH_ENABLED=false): use só em desenvolvimento")
     app.state.orion = Orion(settings)
+    app.state.quantumleap = QuantumLeap(settings)
     app.state.verifier = Verifier(settings)
     yield
     await app.state.verifier.close()
     await app.state.orion.close()
+    await app.state.quantumleap.close()
 
 
 docs = {} if not settings.auth_enabled else {"docs_url": None, "redoc_url": None, "openapi_url": None}

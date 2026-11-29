@@ -11,12 +11,20 @@ def _list(name: str, default: str) -> tuple[str, ...]:
 @dataclass(frozen=True)
 class Settings:
     orion_url: str = os.environ.get("ORION_URL", "http://orion:1026")
+    quantumleap_url: str = os.environ.get("QUANTUMLEAP_URL", "http://quantumleap:8668")
     context_url: str = os.environ.get("CONTEXT_URL", "http://context/natal-context.jsonld")
     tenant: str = os.environ.get("NGSILD_TENANT", "")
     timeout: float = float(os.environ.get("ORION_TIMEOUT", "10"))
     orion_connections: int = int(os.environ.get("ORION_MAX_CONNECTIONS", "1"))
     dev_owner: str = os.environ.get("DEV_OWNER", "dev-owner")
     limited_ratio: float = float(os.environ.get("AVAILABILITY_LIMITED_RATIO", "0.7"))
+    estimate_turbidity_moderate: float = float(os.environ.get("ESTIMATE_TURBIDITY_MODERATE", "10"))
+    estimate_turbidity_high: float = float(os.environ.get("ESTIMATE_TURBIDITY_HIGH", "25"))
+    estimate_rain24_moderate: float = float(os.environ.get("ESTIMATE_RAIN24_MODERATE", "10"))
+    estimate_rain24_high: float = float(os.environ.get("ESTIMATE_RAIN24_HIGH", "30"))
+    estimate_rain72_moderate: float = float(os.environ.get("ESTIMATE_RAIN72_MODERATE", "20"))
+    estimate_rain72_high: float = float(os.environ.get("ESTIMATE_RAIN72_HIGH", "50"))
+    estimate_rain_coverage: float = float(os.environ.get("ESTIMATE_RAIN_COVERAGE", "0.8"))
     auth_enabled: bool = os.environ.get("AUTH_ENABLED", "true").lower() != "false"
     oidc_issuer: str = os.environ.get("OIDC_ISSUER", "")
     oidc_audience: str = os.environ.get("OIDC_AUDIENCE", "")
@@ -31,6 +39,8 @@ class Settings:
     def problems(self) -> list[str]:
         if self.orion_connections < 1:
             return ["ORION_MAX_CONNECTIONS deve ser 1 ou maior"]
+        if not 0 < self.estimate_rain_coverage <= 1:
+            return ["ESTIMATE_RAIN_COVERAGE deve estar entre 0 e 1"]
         if not self.auth_enabled:
             return []
         found = [f"{name} não definido" for name, v in (("OIDC_ISSUER", self.oidc_issuer), ("OIDC_AUDIENCE", self.oidc_audience),
