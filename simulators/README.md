@@ -1,8 +1,8 @@
 # Simuladores
 
-Geram dados realistas de hotéis, restaurantes e bares, eventos e praias de Natal e os enviam à API da plataforma, no mesmo formato JSON que um prestador usaria. Nomes, endereços e coordenadas são fictícios: as coordenadas ficam dentro da área de Natal, mas não correspondem a lugares reais.
+Geram dados realistas de hotéis, restaurantes e bares, eventos e praias de Natal e os enviam à API da plataforma, no mesmo formato JSON que um prestador usaria. Os simuladores de chuva e água publicam medições MQTT para o IoT Agent. Nomes, endereços e coordenadas são fictícios: as coordenadas ficam dentro da área de Natal, mas não correspondem a lugares reais.
 
-Os simuladores só falam com a API (`http://api:8000`). Eles não acessam o Orion-LD diretamente.
+Os simuladores de cadastro só falam com a API (`http://api:8000`). Os de chuva e água provisionam dispositivos no IoT Agent e publicam no Mosquitto; nenhum simulador acessa o Orion-LD diretamente.
 
 ## Como usar
 
@@ -23,7 +23,7 @@ run             a cada ciclo, altera a disponibilidade dos hotéis e a ocupaçã
                 restaurantes e bares; termina com SIGTERM ou Ctrl+C
 ```
 
-Alvos: `hotels`, `restaurants`, `events`, `beaches`, `reports` ou `all`. O `seed all` segue esta ordem, porque os eventos usam bares e restaurantes como local e os laudos usam praias e pontos de coleta. Para rodar `reports` sozinho, execute `seed beaches` antes.
+Alvos: `hotels`, `restaurants`, `events`, `beaches`, `reports`, `rain`, `water` ou `all`. O `seed all` segue esta ordem, porque os eventos usam bares e restaurantes como local, os laudos usam praias e pontos de coleta, a chuva usa as estações e a água usa os pontos de coleta. Para rodar `reports`, `rain` ou `water` sozinho, execute `seed beaches` antes.
 
 O `seed` termina com código 1 se alguma requisição falhar. O `check` imprime uma linha `OK` ou `FALHA` por verificação e termina com código 1 se alguma falhar.
 
@@ -43,6 +43,10 @@ beaches       2 estações meteorológicas,       praias na orla, cada uma ligad
               por praia
 reports       3 laudos entre 6 praias          resultado oficial simulado e validade de 7 dias;
                                                 cada laudo referencia um ponto de coleta
+rain          96 horas por estação usada       chuva horária para todas as praias, via MQTT;
+                                                cada estação atende suas praias vinculadas
+water         8 horas por ponto de coleta      turbidez e salinidade horárias para todos os pontos,
+                                                via MQTT
 ```
 
 ### Zonas
@@ -82,6 +86,14 @@ Dois eventos ficam com `eventStatus` `cancelled` e um com `postponed`. Os congre
 
 O alvo `reports` escolhe praias alternadas, limitado à metade das praias e a `SIM_REPORTS`. Cada praia escolhida recebe um laudo vinculado à praia e, quando houver, a um de seus pontos de coleta. O `seed` cria o laudo uma vez; se ele já existir, confere se os dados são iguais. Como a API ainda não oferece atualização de laudos, dados divergentes são tratados como falha. O `check` consulta cada laudo pela API. Esses laudos não atualizam `BathingStatus` nesta etapa.
 
+### Chuva
+
+O alvo `rain` provisiona um dispositivo por estação meteorológica usada por uma praia. Envia ao IoT Agent mensagens JSON por MQTT, com `precipitation` em mm inteiros, `dateObserved` em UTC e intervalo de 60 minutos. O `seed` publica as últimas 96 horas completas, inclusive períodos secos. O `run` publica uma nova observação a cada hora UTC; ciclos intermediários não duplicam a medição. O `check` verifica o provisionamento dos dispositivos. O Orion-LD notifica o QuantumLeap por uma assinatura provisionada pela stack Docker. O `observedAt` atribuído pelo IoT Agent corresponde à hora da ingestão; para consultar a chuva histórica gerada pelo `seed`, use o valor de `dateObserved`.
+
+### Água
+
+O alvo `water` provisiona um dispositivo por ponto de coleta de cada praia. Publica `WaterQualityObserved` com `turbidity` em NTU, `salinity` em PSU e `dateObserved` em UTC. O IoT Agent mantém uma entidade corrente por ponto; o QuantumLeap guarda o histórico. O `seed` envia oito leituras horárias por ponto; o `run` publica uma por hora. A API escolhe a leitura mais recente entre todos os pontos da praia pelo `dateObserved` e verifica se ela é válida.
+
 ## Variáveis
 
 As variáveis podem ficar no `docker/.env` ou no ambiente do shell.
@@ -103,12 +115,16 @@ SIM_STATIONS          2              quantidade de estações meteorológicas
 SIM_BEACHES           6              quantidade de praias
 SIM_POINTS_PER_BEACH  2              pontos de coleta por praia
 SIM_REPORTS           3              máximo de laudos; nunca cobre todas as praias
+IOT_AGENT_URL        http://iot-agent:4041  endereço do IoT Agent para provisionamento
+MQTT_HOST            mosquitto      host do broker MQTT
+MQTT_PORT            1883           porta do broker MQTT
+API_TENANT           vazio          tenant do IoT Agent, igual ao da API; obrigatório para `rain` e `water`
 ```
 
 ## Comportamento
 
 - **Reprodutível.** A mesma semente e a mesma data inicial geram os mesmos dados. Cada registro tem a sua própria semente: mudar um volume não altera os registros que já existem.
-- **Idempotente.** Rodar o `seed` de novo não duplica registros. Ele atualiza os registros para os valores gerados e desfaz as alterações feitas pelo `run`.
+- **Idempotente.** Os cadastros existentes são atualizados ou conferidos ao repetir o `seed`. As medições de chuva e água são eventos MQTT: repetir `seed rain` ou `seed water` republica a série horária.
 - **Ids com prefixo `sim-`.** Os registros ficam no tenant padrão e são permanentes. O prefixo separa esses registros dos registros dos testes (`teste-`, `smoke-`).
 - **Novas tentativas.** O cliente repete a requisição em caso de resposta 503 ou falha de rede, até 5 vezes.
 - **Sem token.** Os simuladores ainda não enviam token. A API do Compose roda com a autenticação desligada (`AUTH_ENABLED=false`).

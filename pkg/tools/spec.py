@@ -112,7 +112,7 @@ E("BathingReport","Próprio","Laudo oficial de balneabilidade de uma praia ou po
   A("enterococci","P","number","O","SDM","Enterococos, NMP/100 mL.",minimum=0),
   A("documentURL","P","string","O","EXT","Link do documento.")],
   rules=["collectionDate <= validFrom < validUntil","o laudo só prevalece entre validFrom e validUntil (política na TASK-10)"])
-E("BathingStatus","Próprio","Estado de banho consolidado de uma praia; uma entidade por praia, atualizada no lugar.","urn:ngsi-ld:BathingStatus:<praia>",[
+E("BathingStatus","Próprio","Estado de banho consolidado de uma praia; uma entidade lógica por praia, calculada pela API a cada consulta.","urn:ngsi-ld:BathingStatus:<praia>",[
   REF("refBeach","Beach"), OWNER,
   A("status","P","enum","R","EXT","Estado de banho.",enum=["proper","improper","alert","indeterminate"]),
   A("basis","P","enum","R","EXT","Base do estado: laudo, estimativa ou nenhuma.",enum=["report","estimate","none"]),
@@ -122,7 +122,7 @@ E("BathingStatus","Próprio","Estado de banho consolidado de uma praia; uma enti
   A("estimatedRiskLevel","P","enum","C:R se basis = estimate","EXT","Risco estimado. Não é laudo oficial.",enum=["low","moderate","high"]),
   A("rainfall24h","P","number","O","EXT","Chuva acumulada em 24 h, mm.",minimum=0),
   A("rainfall72h","P","number","O","EXT","Chuva acumulada em 72 h, mm.",minimum=0)],
-  rules=["basis = none => status = indeterminate","basis = report => status igual ao result do laudo (proper ou improper)","basis = estimate => status diferente de proper sem laudo vigente é decisão da TASK-10"])
+  rules=["basis = none => status = indeterminate","basis = report => status igual ao result do laudo (proper ou improper)","basis = estimate => risco low produz indeterminate; moderate/high produzem alert"])
 
 CUSTOM_TYPES = ["Hotel","RoomType","RoomAvailability","BathingReport","BathingStatus"]
 

@@ -266,6 +266,7 @@ Medição de uma sonda em um ponto de coleta. Estimativa, não laudo.
 
 - Origem: SDM dataModel.WaterQuality/WaterQualityObserved (perfil)
 - Id: `urn:ngsi-ld:WaterQualityObserved:<ponto>:<AAAAMMDDTHHMMSSZ>`
+- No fluxo MQTT do simulador, o IoT Agent mantém uma entidade corrente por ponto (`urn:ngsi-ld:WaterQualityObserved:<ponto>`). Cada atualização tem seu próprio `dateObserved` e fica no histórico do QuantumLeap.
 
 ```
 Atributo            Tipo NGSI-LD  Tipo de dado                                  Obrig.  Origem
@@ -354,7 +355,7 @@ documentURL         Property      texto                                         
 
 - Regra: collectionDate <= validFrom < validUntil.
 - Regra: o laudo só prevalece entre validFrom e validUntil (política na TASK-10).
-- Na API, o id curto usa `<praia>:<laudo>`. `refBeach` deve corresponder à praia do id; se houver `refPointOfInterest`, ele deve ser um ponto de coleta ligado à mesma praia. O cadastro e a consulta não atualizam `BathingStatus` nesta etapa.
+- Na API, o id curto usa `<praia>:<laudo>`. `refBeach` deve corresponder à praia do id; se houver `refPointOfInterest`, ele deve ser um ponto de coleta ligado à mesma praia. O `BathingStatus` é calculado na consulta e prioriza o laudo vigente de maior `validFrom`.
 
 Descrições dos atributos:
 
@@ -373,7 +374,7 @@ Descrições dos atributos:
 
 ### BathingStatus
 
-Estado de banho consolidado de uma praia; uma entidade por praia, atualizada no lugar.
+Estado de banho consolidado de uma praia; uma entidade lógica por praia, calculada pela API a cada consulta.
 
 - Origem: Próprio
 - Id: `urn:ngsi-ld:BathingStatus:<praia>`
@@ -398,7 +399,11 @@ rainfall72h         Property      número [0..]                                 
 - `estimatedRiskLevel`: obrigatório se basis = estimate.
 - Regra: basis = none => status = indeterminate.
 - Regra: basis = report => status igual ao result do laudo (proper ou improper).
-- Regra: basis = estimate => status diferente de proper sem laudo vigente é decisão da TASK-10.
+- Regra: basis = estimate => status = alert para risco moderate/high; status = indeterminate para risco low.
+- Política da API: laudo vigente (`validFrom <= agora < validUntil`) prevalece; vence o de maior `validFrom`. Sem laudo, seleciona uma única medição de água: a mais recente entre todos os pontos de coleta da praia. Ela precisa ter até 6 h e turbidez e salinidade numéricas não negativas; se for inválida, não se reutiliza uma leitura anterior. A série de `WaterQualityObserved` vem do QuantumLeap; o horário da medição é `dateObserved`, não o horário de ingestão.
+- Risco moderate: turbidez >= 10 NTU, chuva em 24 h >= 10 mm ou chuva em 72 h >= 20 mm. Risco high: turbidez >= 25 NTU, chuva em 24 h >= 30 mm ou chuva em 72 h >= 50 mm. Abaixo desses limiares, risco low. São parâmetros provisórios do projeto, não limites oficiais.
+- A chuva vem do QuantumLeap, agrupada por `dateObserved` para evitar duplicatas de `seed rain`; cada intervalo contribui proporcionalmente à sobreposição com a janela. Exigem-se cobertura >= 80% das últimas 24 h e uma leitura nas últimas 2 h. A chuva de 72 h só entra no risco e no retorno quando sua cobertura também é >= 80%.
+- Sem dados suficientes, basis = none e status = indeterminate. Na estimativa, `validUntil` é o menor entre agora + 2 h e a medição de água usada + 6 h.
 
 Descrições dos atributos:
 

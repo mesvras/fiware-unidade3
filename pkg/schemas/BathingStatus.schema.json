@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.org/natal/schemas/BathingStatus.schema.json",
   "title": "BathingStatus",
-  "description": "Estado de banho consolidado de uma praia; uma entidade por praia, atualizada no lugar.",
+  "description": "Estado de banho consolidado de uma praia; uma entidade lógica por praia, calculada pela API a cada consulta.",
   "type": "object",
   "required": [
     "id",

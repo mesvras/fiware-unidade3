@@ -92,7 +92,12 @@ O script usa o tenant `smoketest` e remove tudo o que cria. Ele verifica:
 
 ## Simuladores
 
-O serviço `simulator` fica no perfil `sim` e só sobe com `run`. Ele roda na rede interna, sem porta publicada, e só acessa a API (`http://api:8000`). As variáveis `SIM_*` vêm do `.env` ou do ambiente do shell.
+O serviço `simulator` fica no perfil `sim` e só sobe com `run`. Ele roda na rede interna, sem porta publicada. Os cadastros usam a API (`http://api:8000`); chuva e água usam o IoT Agent e o Mosquitto. As variáveis `SIM_*` vêm do `.env` ou do ambiente do shell.
+
+O serviço `observation-subscriptions` mantém assinaturas de `WeatherObserved` e `WaterQualityObserved` no Orion-LD apontando para `http://quantumleap:8668/v2/notify`, no tenant `API_TENANT`. Ele só fica saudável após provisionar ambas e as recria se forem removidas. O simulador espera esse serviço antes de publicar chuva ou água. Medições enviadas antes das assinaturas devem ser reenviadas com `seed rain` ou `seed water` para formar as séries históricas. O IoT Agent marca `observedAt` com a hora da ingestão; as horas originais dos dados retroativos estão em `dateObserved`.
+
+A API usa `QUANTUMLEAP_URL` (no Compose, `http://quantumleap:8668`) para consultar a chuva da estação e a medição de água mais recente dos pontos quando calcula `/v1/bathing-status`. A consulta usa o tenant `NGSILD_TENANT`. Laudos vigentes são consultados no Orion-LD e têm prioridade.
+Os limiares da estimativa podem ser ajustados com `ESTIMATE_TURBIDITY_MODERATE/HIGH`, `ESTIMATE_RAIN24_MODERATE/HIGH`, `ESTIMATE_RAIN72_MODERATE/HIGH` e `ESTIMATE_RAIN_COVERAGE`; os valores padrão estão em `api/app/config.py`.
 
 O alvo `reports` gera laudos para parte das praias. Para executá-lo isoladamente, rode `seed beaches` antes; `seed all` já respeita essa ordem. A quantidade máxima vem de `SIM_REPORTS` (padrão 3).
 
@@ -148,7 +153,7 @@ O CrateDB exige `vm.max_map_count` de pelo menos 262144 no host (`sysctl vm.max_
 - **Provisionamento na IoT Agent.** O grupo de serviço precisa de `resource: /iot/json`, e o dispositivo precisa da `apikey` do grupo. Sem isso, a IoT Agent não encontra o dispositivo (`MEASURES-004: Device not found`). O tópico MQTT é `/<apikey>/<device_id>/attrs`. O `fiware-service` do provisionamento vira o tenant NGSI-LD (`NGSILD-Tenant`) no Orion-LD.
 - **IoT Agent 3.14.** A conexão com o MongoDB usa `IOTA_MONGO_URI`. As variáveis separadas de host, porta e banco não são mais aceitas.
 - **CrateDB sem senha.** O QuantumLeap usa o usuário padrão `crate`, sem senha, e o banco só é acessível pela rede interna.
-- **Tipo das colunas no QuantumLeap.** O QuantumLeap cria cada coluna com o tipo do valor da primeira notificação e não o muda depois. Um valor `25.0` chega em JSON como `25`, e a coluna vira `bigint`. Os valores seguintes, como `26.5`, são truncados para `26`. Isso afeta medições como `precipitation` (TASK-13). A correção fica para a TASK-13.
+- **Tipo das colunas no QuantumLeap.** O QuantumLeap cria cada coluna com o tipo do valor da primeira notificação e não o muda depois. Um valor `25.0` chega em JSON como `25`, e a coluna vira `bigint`. Os valores seguintes, como `26.5`, são truncados para `26`. O simulador de chuva usa milímetros inteiros para que os valores armazenados coincidam com os enviados. Medições reais fracionárias ainda exigem a correção da TASK-13.
 - **Remoção no QuantumLeap.** `DELETE /v2/types/<tipo>` apaga as linhas, mas mantém a tabela e o tipo das colunas. Para recriar uma tabela, remova-a no CrateDB (`DROP TABLE mt<tenant>.et<tipo>`) e apague as linhas dela em `doc.md_ets_metadata`.
 - **Consulta por data no Orion-LD.** O Orion-LD 1.12 guarda um valor `{"@type": "DateTime", "@value": "..."}` como objeto e não compara datas como datas. Use `q=startDate[@value]>="2026-12-20T00:00:00Z"`, com a data entre aspas. A comparação é de texto e só respeita a ordem do tempo porque todas as datas estão em UTC, no mesmo formato.
 - **`GET /ngsi-ld/v1/types` trava com tenant vazio.** No Orion-LD 1.12 com `-mongocOnly`, a rota não responde quando o tenant existe mas não tem entidades, inclusive no tenant padrão. Com entidades, ela responde normalmente. Evite essa rota ou use limite de tempo.
