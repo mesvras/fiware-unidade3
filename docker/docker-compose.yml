@@ -115,6 +115,27 @@ services:
       retries: 6
       start_period: 15s
 
+  observation-subscriptions:
+    image: quay.io/fiware/orion-ld:${ORION_LD_VERSION:?defina ORION_LD_VERSION no .env}
+    restart: unless-stopped
+    networks: [internal]
+    depends_on:
+      orion:
+        condition: service_healthy
+      quantumleap:
+        condition: service_healthy
+    environment:
+      API_TENANT: ${API_TENANT:-}
+    volumes:
+      - ./quantumleap/subscribe-observations.sh:/subscribe-observations.sh:ro
+    entrypoint: ["/bin/sh", "/subscribe-observations.sh"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/observation-subscriptions-ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
   context:
     image: nginx:${NGINX_VERSION:?defina NGINX_VERSION no .env}
     restart: unless-stopped
@@ -144,6 +165,7 @@ services:
         condition: service_healthy
     environment:
       ORION_URL: http://orion:1026
+      QUANTUMLEAP_URL: http://quantumleap:8668
       CONTEXT_URL: http://context/natal-context.jsonld
       NGSILD_TENANT: ${API_TENANT:-}
       AUTH_ENABLED: "false"
@@ -165,8 +187,16 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      iot-agent:
+        condition: service_healthy
+      observation-subscriptions:
+        condition: service_healthy
     environment:
       API_URL: http://api:8000
+      IOT_AGENT_URL: http://iot-agent:4041
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      API_TENANT: ${API_TENANT:-}
       SIM_SEED: ${SIM_SEED:-natal}
       SIM_START_DATE: ${SIM_START_DATE:-}
       SIM_CONCURRENCY: ${SIM_CONCURRENCY:-8}
@@ -180,6 +210,7 @@ services:
       SIM_STATIONS: ${SIM_STATIONS:-2}
       SIM_BEACHES: ${SIM_BEACHES:-6}
       SIM_POINTS_PER_BEACH: ${SIM_POINTS_PER_BEACH:-2}
+      SIM_REPORTS: ${SIM_REPORTS:-3}
 
   sim-tests:
     profiles: [test]
