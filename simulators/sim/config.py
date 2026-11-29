@@ -27,6 +27,10 @@ class Config:
     beaches: int = 6
     points_per_beach: int = 2
     reports: int = 3
+    iot_agent_url: str = "http://iot-agent:4041"
+    mqtt_host: str = "mosquitto"
+    mqtt_port: int = 1883
+    tenant: str = ""
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -47,4 +51,8 @@ class Config:
             beaches=_int("SIM_BEACHES", 6),
             points_per_beach=_int("SIM_POINTS_PER_BEACH", 2),
             reports=_int("SIM_REPORTS", 3),
+            iot_agent_url=os.environ.get("IOT_AGENT_URL", "http://iot-agent:4041"),
+            mqtt_host=os.environ.get("MQTT_HOST", "mosquitto"),
+            mqtt_port=_int("MQTT_PORT", 1883, 1),
+            tenant=os.environ.get("API_TENANT", ""),
         )
