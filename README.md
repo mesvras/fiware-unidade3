@@ -27,7 +27,7 @@ Os dados são simulados. Os simuladores geram dados realistas e os enviam pela A
 
 ## Arquitetura
 
-O perímetro (Keycloak, APISIX e Grafana) fica exposto, enquanto os demais componentes executam em rede interna.
+Nesta etapa, apenas o Grafana publica uma porta em localhost. Keycloak e APISIX ainda não foram implementados; os demais componentes executam em rede interna.
 
 ```
 EXTERNO      Governo · Clientes de API · Turista · Google (login social)
@@ -86,8 +86,8 @@ O GET `/v1/bathing-status/{praia}` calcula o estado da praia no momento da consu
 ## Estrutura do repositório
 
 ```
-pkg/           @context, vocabulário schema.org, JSON Schemas, exemplos NGSI-LD e validador
-docker/        Docker Compose da stack (Orion-LD, MongoDB, Mosquitto, IoT Agent, QuantumLeap, CrateDB, servidor de contextos) e smoke test
+pkg/           @context, catálogo de áreas, vocabulário schema.org, JSON Schemas, exemplos NGSI-LD e validador
+docker/        Docker Compose da stack, Grafana provisionado e smoke test
 api/           API da plataforma
 simulators/    simuladores de hotéis, restaurantes e bares, eventos, praias, laudos, chuva e sondas
 llm/           serviço de roteiros
@@ -105,7 +105,7 @@ docker compose up -d --wait
 ./smoke-test.sh
 ```
 
-A stack sobe Orion-LD, MongoDB, Mosquitto, IoT Agent JSON, CrateDB, QuantumLeap, um servidor de contextos e a API da plataforma em uma rede interna, sem portas publicadas. As versões ficam fixas no `.env`. O `smoke-test.sh` verifica a comunicação entre os serviços, exercita a API e carrega os exemplos de `pkg/` no Orion-LD. Versões, decisões e limitações conhecidas estão em [`docker/README.md`](docker/README.md).
+A stack sobe Orion-LD, MongoDB, Mosquitto, IoT Agent JSON, CrateDB, QuantumLeap, o servidor de contextos, a API e o Grafana. Somente o Grafana publica `localhost:3000`. Configure a senha administrativa em `docker/.env` e abra [o painel do governo](http://localhost:3000/d/natal-government). O `smoke-test.sh` verifica a comunicação entre os serviços, exercita a API e carrega os exemplos de `pkg/` no Orion-LD. Detalhes dos indicadores e filtros estão em [`docker/README.md`](docker/README.md).
 
 Testes da API (unitários, de contrato e de autenticação):
 
@@ -113,7 +113,7 @@ Testes da API (unitários, de contrato e de autenticação):
 docker compose --profile test run --rm --build api-tests
 ```
 
-Keycloak, APISIX e Grafana entram nas TASK-16, TASK-17 e TASK-21. Até o Keycloak existir, o serviço `api` do Compose roda com a autenticação desligada (`AUTH_ENABLED=false`), e o perfil `test` usa um provedor de identidade de teste.
+Keycloak e APISIX ainda não estão na stack. Até o Keycloak existir, o serviço `api` do Compose roda com a autenticação desligada (`AUTH_ENABLED=false`), e o perfil `test` usa um provedor de identidade de teste.
 
 ### Rotas da API
 

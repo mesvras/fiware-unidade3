@@ -1,6 +1,6 @@
 # Stack Docker
 
-Orion-LD, MongoDB, Mosquitto, IoT Agent JSON, CrateDB, QuantumLeap, um servidor de contextos (nginx) e a API da plataforma em uma rede interna (`internal: true`). Nenhum serviço publica porta no host e nenhum container acessa a internet.
+Orion-LD, MongoDB, Mosquitto, IoT Agent JSON, CrateDB, QuantumLeap, um servidor de contextos (nginx) e a API da plataforma em uma rede interna (`internal: true`). O Grafana se conecta à API nessa rede e publica somente sua interface em `127.0.0.1:3000` (porta configurável). Os demais serviços não publicam portas.
 
 ## Como subir
 
@@ -15,6 +15,16 @@ Para consultar o Orion-LD, use um container na mesma rede:
 ```bash
 docker compose exec orion curl -s http://localhost:1026/ngsi-ld/ex/v1/version
 ```
+
+## Painel do governo
+
+Abra `http://localhost:3000/d/natal-government` após iniciar a stack. O Grafana e o plugin Infinity são fixados em versão na imagem, e a fonte de dados e o dashboard são provisionados a partir de `grafana/`. Configure `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` e, se necessário, `GRAFANA_PORT` no `.env`; sem definição, o ambiente local usa `admin/admin`. Não exponha essa porta fora de localhost. A integração de acesso com Keycloak/APISIX ainda não existe.
+
+O filtro **Área** vem de `pkg/areas.json`, compartilhado com os simuladores. Uma entidade é atribuída à zona quando sua coordenada cai no raio definido; fora das zonas, aparece apenas em **Todas**. O seletor de período começa em hoje e termina em 30 dias; filtra noites de hotéis e eventos sobrepostos à janela. Restaurantes e praias exibem o estado atual e são atualizados a cada cinco minutos, independentemente do período.
+
+A ocupação hoteleira é **estimada** como `totalUnits - availableUnits`; tipos de quarto sem disponibilidade para uma noite não entram no cálculo daquela noite. Restaurantes mostram capacidade, ocupação e disponibilidade correntes. A agenda exclui cancelamentos e restrições de banho. No Geomap, a última observação é `collectionDate` do laudo vencedor ou `dateObserved` da medição de água usada na estimativa; fica vazia quando não há fonte válida. A resposta pública de `/v1/bathing-status` não foi alterada.
+
+As consultas tabulares internas ficam em `/internal/government/{areas,hotels,restaurants,events,bathing}`. Elas seguem a autenticação global da API; no Compose atual, `AUTH_ENABLED=false`. O Grafana consulta essas rotas somente pela rede interna.
 
 ## API da plataforma
 
@@ -84,7 +94,7 @@ docker compose --profile test run --rm --build sim-tests
 
 O script usa o tenant `smoketest` e remove tudo o que cria. Ele verifica:
 
-- todos os serviços `healthy` e nenhuma porta publicada;
+- todos os serviços `healthy` e só o Grafana com porta publicada em localhost;
 - 1000 PATCH no Orion-LD com 8 conexões simultâneas terminam sem erros de conexão e sem reinício do Orion-LD;
 - uma medição MQTT passa pela IoT Agent e chega ao Orion-LD;
 - uma assinatura leva o histórico do Orion-LD ao QuantumLeap e ao CrateDB;
@@ -134,6 +144,8 @@ IoT Agent  telefonicaiot/iotagent-json:3.14.0  IOTA_JSON_VERSION
 CrateDB    crate:6.5.1                         CRATE_VERSION
 QL         orchestracities/quantumleap:1.0.0   QUANTUMLEAP_VERSION
 nginx      nginx:1.30.6-alpine                 NGINX_VERSION
+Grafana    grafana/grafana:12.2.5             GRAFANA_VERSION
+Infinity   yesoreyeram-infinity-datasource:4.1.8  fixo no Dockerfile
 ```
 
 O CrateDB exige `vm.max_map_count` de pelo menos 262144 no host (`sysctl vm.max_map_count`). O heap do CrateDB é definido por `CRATE_HEAP_SIZE` (padrão `1g`).
