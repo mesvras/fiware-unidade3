@@ -8,6 +8,7 @@ WORKDIR /srv/simulators
 COPY simulators/requirements.txt requirements.txt
 RUN pip install -r requirements.txt
 COPY simulators/sim/ sim/
+COPY pkg/areas.json /srv/pkg/areas.json
 RUN useradd --system --uid 10001 app
 
 FROM base AS runtime

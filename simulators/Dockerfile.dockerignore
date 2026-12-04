@@ -3,4 +3,6 @@
 !simulators/requirements-dev.txt
 !simulators/sim/
 !simulators/tests/
+!pkg/
+!pkg/areas.json
 **/__pycache__

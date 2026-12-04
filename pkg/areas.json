@@ -1,0 +1,7 @@
+[
+  {"key":"orla-sul","name":"Orla Sul","center":[-35.1795,-5.8790],"radius":900,"coastal":true,"postal_prefix":"59091","streets":["Avenida das Gaivotas","Rua dos Corais","Rua Maré Alta","Travessa do Farol Velho"]},
+  {"key":"orla-central","name":"Orla Central","center":[-35.1890,-5.8420],"radius":800,"coastal":true,"postal_prefix":"59092","streets":["Avenida Beira Mar Leste","Rua das Jangadas","Rua Areia Branca","Rua dos Pescadores"]},
+  {"key":"centro-historico","name":"Centro Histórico","center":[-35.2075,-5.7930],"radius":600,"coastal":false,"postal_prefix":"59093","streets":["Rua do Sobrado Azul","Rua da Matriz Antiga","Praça dos Tecelões","Rua do Mercado Velho"]},
+  {"key":"bairro-universitario","name":"Bairro Universitário","center":[-35.2010,-5.8380],"radius":700,"coastal":false,"postal_prefix":"59094","streets":["Avenida dos Estudantes","Rua das Bibliotecas","Rua do Observatório","Rua dos Ipês"]},
+  {"key":"orla-norte","name":"Orla Norte","center":[-35.2105,-5.7480],"radius":900,"coastal":true,"postal_prefix":"59095","streets":["Avenida dos Coqueirais","Rua da Barra","Rua das Marisqueiras","Rua Vento Leste"]}
+]

@@ -1,6 +1,8 @@
 import math
 import random
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 METERS_PER_DEGREE = 111_320
 
@@ -16,18 +18,9 @@ class Zone:
     streets: tuple[str, ...]
 
 
-ZONES = (
-    Zone("orla-sul", "Orla Sul", (-35.1795, -5.8790), 900, True, "59091",
-         ("Avenida das Gaivotas", "Rua dos Corais", "Rua Maré Alta", "Travessa do Farol Velho")),
-    Zone("orla-central", "Orla Central", (-35.1890, -5.8420), 800, True, "59092",
-         ("Avenida Beira Mar Leste", "Rua das Jangadas", "Rua Areia Branca", "Rua dos Pescadores")),
-    Zone("centro-historico", "Centro Histórico", (-35.2075, -5.7930), 600, False, "59093",
-         ("Rua do Sobrado Azul", "Rua da Matriz Antiga", "Praça dos Tecelões", "Rua do Mercado Velho")),
-    Zone("bairro-universitario", "Bairro Universitário", (-35.2010, -5.8380), 700, False, "59094",
-         ("Avenida dos Estudantes", "Rua das Bibliotecas", "Rua do Observatório", "Rua dos Ipês")),
-    Zone("orla-norte", "Orla Norte", (-35.2105, -5.7480), 900, True, "59095",
-         ("Avenida dos Coqueirais", "Rua da Barra", "Rua das Marisqueiras", "Rua Vento Leste")),
-)
+ZONES = tuple(Zone(item["key"], item["name"], tuple(item["center"]), item["radius"],
+                   item["coastal"], item["postal_prefix"], tuple(item["streets"]))
+              for item in json.loads((Path(__file__).resolve().parents[2] / "pkg/areas.json").read_text()))
 
 
 def point(rng: random.Random, zone: Zone) -> list[float]:
