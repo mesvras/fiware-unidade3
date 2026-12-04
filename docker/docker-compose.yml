@@ -176,6 +176,38 @@ services:
       retries: 6
       start_period: 10s
 
+  grafana:
+    build:
+      context: .
+      dockerfile: grafana/Dockerfile
+      args:
+        GRAFANA_VERSION: ${GRAFANA_VERSION:-12.2.5}
+    image: natal-grafana:dev
+    restart: unless-stopped
+    networks: [internal, dashboard]
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORT:-3000}/
+      GF_PATHS_PLUGINS: /opt/grafana-plugins
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   simulator:
     profiles: [sim]
     build:
@@ -290,9 +322,11 @@ services:
 networks:
   internal:
     internal: true
+  dashboard:
 
 volumes:
   mongo-data:
   mongo-config:
   mosquitto-data:
   crate-data:
+  grafana-data:

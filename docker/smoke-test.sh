@@ -51,8 +51,8 @@ echo "== Serviços"
 for svc in $(docker compose config --services); do
   expect "$svc healthy" "$(docker compose ps --format '{{.Health}}' "$svc")" "healthy"
 done
-published=$(docker compose config --format json | json 'sum(1 for s in d["services"].values() if s.get("ports"))')
-expect "nenhuma porta publicada" "$published" "0"
+published=$(docker compose config --format json | json '[(name, p["host_ip"]) for name, s in d["services"].items() for p in s.get("ports", [])]')
+expect "só Grafana publica porta em localhost" "$published" "[('grafana', '127.0.0.1')]"
 
 echo "== Orion-LD com requisições concorrentes"
 restarts() { docker inspect "$(docker compose ps -q orion)" --format '{{.RestartCount}}'; }

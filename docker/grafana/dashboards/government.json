@@ -1,0 +1,561 @@
+{
+  "uid": "natal-government",
+  "title": "Painel do governo · Natal",
+  "tags": [
+    "natal",
+    "governo"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "timezone": "America/Fortaleza",
+  "refresh": "5m",
+  "time": {
+    "from": "now",
+    "to": "now+30d"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "area",
+        "label": "Área",
+        "type": "custom",
+        "query": "Todas : all,Orla Sul : orla-sul,Orla Central : orla-central,Centro Histórico : centro-historico,Bairro Universitário : bairro-universitario,Orla Norte : orla-norte",
+        "current": {
+          "text": "Todas",
+          "value": "all"
+        },
+        "options": [
+          {
+            "text": "Todas",
+            "value": "all",
+            "selected": true
+          },
+          {
+            "text": "Orla Sul",
+            "value": "orla-sul",
+            "selected": false
+          },
+          {
+            "text": "Orla Central",
+            "value": "orla-central",
+            "selected": false
+          },
+          {
+            "text": "Centro Histórico",
+            "value": "centro-historico",
+            "selected": false
+          },
+          {
+            "text": "Bairro Universitário",
+            "value": "bairro-universitario",
+            "selected": false
+          },
+          {
+            "text": "Orla Norte",
+            "value": "orla-norte",
+            "selected": false
+          }
+        ],
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Hotéis · período selecionado",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "title": "Disponibilidade e ocupação estimada por noite",
+      "type": "timeseries",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "natal-api"
+      },
+      "description": "A ocupação é estimada por total de quartos menos unidades disponíveis. Noites sem disponibilidade informada são omitidas.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "natal-api"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "http://api:8000/internal/government/hotels?area=${area}&fromMs=${__from}&toMs=${__to}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "$.daily",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "availableUnits",
+              "text": "Disponíveis",
+              "type": "number"
+            },
+            {
+              "selector": "estimatedOccupiedUnits",
+              "text": "Ocupados (estimativa)",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Detalhe por hotel e noite",
+      "type": "table",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "natal-api"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "natal-api"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "http://api:8000/internal/government/hotels?area=${area}&fromMs=${__from}&toMs=${__to}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "$.byHotel",
+          "columns": [
+            {
+              "selector": "stayDate",
+              "text": "Noite",
+              "type": "string"
+            },
+            {
+              "selector": "hotel",
+              "text": "Hotel",
+              "type": "string"
+            },
+            {
+              "selector": "totalUnits",
+              "text": "Quartos considerados",
+              "type": "number"
+            },
+            {
+              "selector": "availableUnits",
+              "text": "Disponíveis",
+              "type": "number"
+            },
+            {
+              "selector": "estimatedOccupiedUnits",
+              "text": "Ocupados (estimativa)",
+              "type": "number"
+            },
+            {
+              "selector": "estimatedOccupancyPct",
+              "text": "Ocupação estimada (%)",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Restaurantes · estado atual",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 5,
+      "title": "Ocupação e disponibilidade dos restaurantes",
+      "type": "table",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "natal-api"
+      },
+      "description": "Valores correntes; o filtro de período não se aplica a este painel.",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "natal-api"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "http://api:8000/internal/government/restaurants?area=${area}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "restaurant",
+              "text": "Restaurante",
+              "type": "string"
+            },
+            {
+              "selector": "capacity",
+              "text": "Capacidade",
+              "type": "number"
+            },
+            {
+              "selector": "occupancy",
+              "text": "Ocupação atual",
+              "type": "number"
+            },
+            {
+              "selector": "occupancyPct",
+              "text": "Ocupação (%)",
+              "type": "number"
+            },
+            {
+              "selector": "availabilityLevel",
+              "text": "Disponibilidade",
+              "type": "string"
+            },
+            {
+              "selector": "observedAt",
+              "text": "Última atualização",
+              "type": "string"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Agenda de eventos · período selecionado",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "title": "Eventos na janela",
+      "type": "table",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "natal-api"
+      },
+      "description": "Eventos sobrepostos ao período, sem cancelamentos ou restrições de banho.",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "natal-api"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "http://api:8000/internal/government/events?area=${area}&fromMs=${__from}&toMs=${__to}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "startDate",
+              "text": "Início",
+              "type": "timestamp"
+            },
+            {
+              "selector": "endDate",
+              "text": "Fim",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "Evento",
+              "type": "string"
+            },
+            {
+              "selector": "category",
+              "text": "Categoria",
+              "type": "string"
+            },
+            {
+              "selector": "eventStatus",
+              "text": "Situação",
+              "type": "string"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "title": "Balneabilidade · estado atual",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "title": "Estado por praia",
+      "type": "geomap",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "natal-api"
+      },
+      "description": "A data é a coleta do laudo ou a medição de água usada na estimativa. O filtro de período não se aplica ao mapa.",
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "natal-api"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "http://api:8000/internal/government/bathing?area=${area}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "beach",
+              "text": "Praia",
+              "type": "string"
+            },
+            {
+              "selector": "latitude",
+              "text": "latitude",
+              "type": "number"
+            },
+            {
+              "selector": "longitude",
+              "text": "longitude",
+              "type": "number"
+            },
+            {
+              "selector": "status",
+              "text": "Estado",
+              "type": "string"
+            },
+            {
+              "selector": "basis",
+              "text": "Base",
+              "type": "string"
+            },
+            {
+              "selector": "lastObservation",
+              "text": "Última observação",
+              "type": "string"
+            },
+            {
+              "selector": "estimatedRiskLevel",
+              "text": "Risco estimado",
+              "type": "string"
+            },
+            {
+              "selector": "statusCode",
+              "text": "Código do estado",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              },
+              {
+                "color": "gray",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": -5.82,
+          "lon": -35.19,
+          "zoom": 10
+        },
+        "basemap": {
+          "type": "osm-standard",
+          "name": "OpenStreetMap",
+          "config": {}
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": true,
+          "showAttribution": true
+        },
+        "tooltip": {
+          "mode": "details"
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Praias",
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "tooltip": true,
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "field": "Código do estado",
+                  "fixed": "green"
+                },
+                "opacity": 0.9,
+                "size": {
+                  "fixed": 12
+                },
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
