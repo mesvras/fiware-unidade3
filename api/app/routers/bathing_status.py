@@ -64,7 +64,8 @@ def risk(turbidity: float, rain24: float, rain72: float | None) -> str:
     return "low"
 
 
-async def calculate(orion: Orion, quantumleap: QuantumLeap, beach: dict, now: datetime) -> dict:
+async def calculate(orion: Orion, quantumleap: QuantumLeap, beach: dict, now: datetime,
+                    source: dict | None = None) -> dict:
     beach_urn = beach["id"]
     beach_id = beach_urn.removeprefix(urn("Beach", ""))
     base = {"id": beach_id, "refBeach": beach_urn, "dataOwner": value(beach, "dataOwner"),
@@ -73,6 +74,8 @@ async def calculate(orion: Orion, quantumleap: QuantumLeap, beach: dict, now: da
     active = [r for r in reports if instant(value(r, "validFrom")) <= now < instant(value(r, "validUntil"))]
     if active:
         winner = max(active, key=lambda r: (instant(value(r, "validFrom")), r["id"]))
+        if source is not None:
+            source["observedAt"] = value(winner, "collectionDate")
         return to_ngsi("BathingStatus", {**base, "status": value(winner, "result"), "basis": "report",
                                           "validUntil": value(winner, "validUntil"), "refBathingReport": winner["id"]})
 
@@ -116,6 +119,8 @@ async def calculate(orion: Orion, quantumleap: QuantumLeap, beach: dict, now: da
     valid_until = min(now + timedelta(hours=2), measured + timedelta(hours=6))
     result = {**base, "status": "alert" if level != "low" else "indeterminate", "basis": "estimate",
               "estimatedRiskLevel": level, "validUntil": timestamp(valid_until), "rainfall24h": rain24}
+    if source is not None:
+        source["observedAt"] = timestamp(measured)
     if usable72 is not None:
         result["rainfall72h"] = usable72
     return to_ngsi("BathingStatus", result)

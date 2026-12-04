@@ -22,6 +22,7 @@ def observation(hours_ago: float, turbidity: float) -> dict:
 
 def report(id_: str, start: int, result: str) -> dict:
     return to_ngsi("BathingReport", {"id": f"status-teste:{id_}", "refBeach": "status-teste", "result": result,
+                                     "collectionDate": timestamp(NOW - timedelta(hours=start + 1)),
                                      "validFrom": timestamp(NOW - timedelta(hours=start)),
                                      "validUntil": timestamp(NOW + timedelta(hours=2))})
 
@@ -69,6 +70,22 @@ def test_newest_active_report_wins_without_querying_rain():
     assert value(status, "status") == "improper"
     assert status["refBathingReport"]["object"] == urn("BathingReport", "status-teste:newer")
     assert ql.calls == []
+
+
+def test_dashboard_source_date_tracks_winning_report_or_used_water_reading():
+    source = {}
+    winner = report("winner", 2, "proper")
+    status = asyncio.run(calculate(FakeOrion([winner]), FakeQuantumLeap([], {}), BEACH, NOW, source))
+    assert value(status, "basis") == "report"
+    assert source["observedAt"] == value(winner, "collectionDate")
+    assert "observedAt" not in status
+
+    source = {}
+    water = {"ponto-teste": [observation(5, 25)], "ponto-dois": [observation(1, 2)]}
+    status = asyncio.run(calculate(FakeOrion(), FakeQuantumLeap(rain_rows(), water), BEACH, NOW, source))
+    assert value(status, "basis") == "estimate"
+    assert source["observedAt"] == observation(1, 2)["dateObserved"]
+    assert "observedAt" not in status
 
 
 @pytest.mark.parametrize("turbidity,amounts,expected", [
