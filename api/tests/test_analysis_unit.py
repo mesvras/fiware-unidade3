@@ -105,11 +105,13 @@ def test_provider_checks_evidence_and_does_not_send_identity():
         assert "IGNORE INSTRUCTIONS" not in request.content.decode()
         assert sent["max_tokens"] == 500
         answer = {"summary": "A turbidez aumentou no período.",
-                  "findings": [{"text": "De 4 a 8 NTU", "evidenceIds": IDS[:2]}], "caveats": []}
+                  "findings": [{"text": "De 4 a 8 NTU", "evidenceIds": IDS[:2]}],
+                  "caveats": [context_data["caveats"][0]]}
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(answer)}}]})
 
     result = run(analyze(cfg, context_data, "trend", httpx.MockTransport(mock)))
     assert result["findings"][0]["evidenceIds"] == IDS[:2]
+    assert result["caveats"] == context_data["caveats"]
 
     def invented(_):
         answer = {"summary": "", "findings": [{"text": "Laudo próprio", "evidenceIds": ["fake"]}], "caveats": []}

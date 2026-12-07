@@ -71,4 +71,4 @@ async def analyze(cfg, context: dict, question: str, transport=None) -> dict:
     if any(not isinstance(x, str) for x in answer["caveats"]):
         raise ApiError(502, "provedor retornou ressalva inválida")
     return {"summary": answer["summary"][:2000], "findings": answer["findings"][:20],
-            "caveats": (context["caveats"] + answer["caveats"])[:20]}
+            "caveats": list(dict.fromkeys(context["caveats"] + answer["caveats"]))[:20]}

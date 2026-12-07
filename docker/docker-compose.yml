@@ -157,7 +157,7 @@ services:
       target: runtime
     image: natal-api:dev
     restart: unless-stopped
-    networks: [internal]
+    networks: [internal, llm_egress]
     depends_on:
       orion:
         condition: service_healthy
@@ -326,6 +326,7 @@ networks:
   internal:
     internal: true
   dashboard:
+  llm_egress:
 
 volumes:
   mongo-data:

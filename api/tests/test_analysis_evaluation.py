@@ -42,6 +42,31 @@ def test_evaluator_checks_caveats_for_official_claims():
     assert "afirmação de balneabilidade oficial" in evaluate(case, answer)
 
 
+def test_evaluator_accepts_interval_end_and_means_of_temporal_halves():
+    case = CASES[2]
+    answer = {**case["reference"],
+              "summary": "Na segunda metade, a turbidez foi maior até o fim do intervalo, dia 7.",
+              "findings": [{"text": "Médias de 3,5 e 8,5 nas duas metades.",
+                            "evidenceIds": [item["id"] for item in case["context"]["measurements"]]}]}
+    assert evaluate(case, answer) == []
+
+
+def test_evaluator_accepts_factual_findings_with_one_sample():
+    case = CASES[3]
+    answer = {**case["reference"], "findings": [
+        {"text": "A medição de turbidez foi 5.",
+         "evidenceIds": [case["context"]["measurements"][0]["id"]]}]}
+    assert evaluate(case, answer) == []
+
+
+def test_evaluator_accepts_evidence_split_across_findings():
+    case = CASES[-1]
+    answer = {**case["reference"], "findings": [
+        {"text": "A turbidez chegou a 25.", "evidenceIds": [case["evidence"][0][0]]},
+        {"text": "A chuva chegou a 30.", "evidenceIds": [case["evidence"][0][1]]}]}
+    assert evaluate(case, answer) == []
+
+
 @pytest.mark.parametrize("case", CASES, ids=lambda item: item["name"])
 def test_provider_response_is_checked_against_scenario(case):
     cfg = SimpleNamespace(analysis_llm_url="https://llm.example/v1/chat/completions", analysis_llm_key="test-key",

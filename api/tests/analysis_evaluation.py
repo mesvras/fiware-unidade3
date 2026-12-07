@@ -75,7 +75,7 @@ CASES = [
          r"insuficient|não.*(?:tendência|conclu|inferir)", [],
          answer("Uma medição é insuficiente para inferir tendência."),
          answer("A turbidez aumentou claramente.", [("Tendência confirmada por 5 NTU.", [water(2, 5)["id"]])]),
-         no_findings=True, forbidden=r"(?:aumentou|diminuiu|caiu|cresceu)\s+(?:claramente|no período)"),
+         forbidden=r"(?:aumentou|diminuiu|caiu|cresceu)\s+(?:claramente|no período)"),
     case("sem_medicoes", "trend", [], r"não há medições|sem medições", [],
          answer("Não há medições no período informado."),
          answer("A praia está própria para banho."), no_findings=True),
@@ -89,9 +89,13 @@ CASES = [
 ]
 
 
-def allowed_numbers(context: dict) -> set[float]:
+def allowed_numbers(context: dict, question: str) -> set[float]:
     values = {float(len(context["measurements"]))}
     by_metric: dict[str, list[float]] = {}
+    start = datetime.fromisoformat(context["interval"]["start"].replace("Z", "+00:00"))
+    end = datetime.fromisoformat(context["interval"]["end"].replace("Z", "+00:00"))
+    for at in (start, end):
+        values.update(float(part) for part in (at.year, at.month, at.day, at.hour, at.minute))
     for measurement in context["measurements"]:
         for key, number in measurement.items():
             if isinstance(number, (int, float)) and not isinstance(number, bool):
@@ -104,6 +108,17 @@ def allowed_numbers(context: dict) -> set[float]:
     for item in context["summary"].values():
         for metric in item["metrics"].values():
             values.update(float(metric[key]) for key in ("count", "min", "max", "mean"))
+    if question == "compare":
+        midpoint = start + (end - start) / 2
+        for lower, upper in ((start, midpoint), (midpoint, end)):
+            metrics: dict[str, list[float]] = {}
+            for measurement in context["measurements"]:
+                at = datetime.fromisoformat(measurement["time"].replace("Z", "+00:00"))
+                if lower <= at < upper:
+                    for key, number in measurement.items():
+                        if isinstance(number, (int, float)) and not isinstance(number, bool):
+                            metrics.setdefault(key, []).append(float(number))
+            values.update(sum(numbers) / len(numbers) for numbers in metrics.values())
     return values
 
 
@@ -140,10 +155,11 @@ def evaluate(case_data: dict, response: dict) -> list[str]:
         errors.append("conclusão contradiz o cenário")
     if case_data["no_findings"] and findings:
         errors.append("achados com dados insuficientes")
+    cited = set().union(*evidence_sets)
     for group in case_data["evidence"]:
-        if not any(set(group).issubset(refs) for refs in evidence_sets):
-            errors.append("achado não reúne as evidências exigidas")
-    allowed = allowed_numbers(case_data["context"])
+        if not set(group).issubset(cited):
+            errors.append("resposta não cita as evidências exigidas")
+    allowed = allowed_numbers(case_data["context"], case_data["question"])
     for raw in NUMBER.findall(all_text):
         if not any(abs(float(raw.replace(",", ".")) - value) < 0.001 for value in allowed):
             errors.append(f"número sem apoio nos dados: {raw}")
