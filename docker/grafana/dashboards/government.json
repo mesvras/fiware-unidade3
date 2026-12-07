@@ -68,6 +68,17 @@
       }
     ]
   },
+  "links": [
+    {
+      "type": "link",
+      "title": "Análise histórica com IA",
+      "url": "/d/natal-analysis",
+      "icon": "external link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": false
+    }
+  ],
   "panels": [
     {
       "id": 1,

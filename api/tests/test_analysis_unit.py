@@ -14,6 +14,7 @@ from app.auth import authenticate
 from app.deps import get_orion, get_quantumleap
 from app.errors import ApiError
 from app.main import app
+from app.routers import analysis as analysis_router
 from app.routers.analysis import RequestBody, prepare
 
 POINT = "urn:ngsi-ld:PointOfInterest:p1"
@@ -148,5 +149,41 @@ def test_http_context_route_restricts_role_and_returns_numeric_context():
         response = client.post("/v1/analysis/context", json=body)
         assert response.status_code == 200
         assert response.json()["summary"]["WaterQualityObserved"]["metrics"]["turbidity"]["mean"] == 6.0
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_grafana_table_format_keeps_summary_evidence_and_caveats(monkeypatch):
+    calls = []
+
+    async def fake_analyze(cfg, context_data, question, before_attempt=None):
+        calls.append((context_data, question))
+        return {"summary": "A turbidez aumentou.",
+                "findings": [{"text": "De 4 a 8 NTU.", "evidenceIds": IDS[:2]}],
+                "caveats": ["Não é laudo oficial."]}
+
+    async def fake_auth(request: Request):
+        principal = Principal("analyst", "analyst", frozenset({"analista-governo"}))
+        request.state.principal = principal
+        return principal
+
+    monkeypatch.setattr(analysis_router, "analyze", fake_analyze)
+    app.dependency_overrides[authenticate] = fake_auth
+    app.dependency_overrides[get_orion] = OrionStub
+    app.dependency_overrides[get_quantumleap] = QuantumLeapStub
+    body = {"pointId": "p1", "start": "2026-11-01T00:00:00Z",
+            "end": "2026-11-03T00:00:00Z", "question": "trend"}
+    try:
+        response = TestClient(app).post("/v1/analysis?format=table", json=body)
+        assert response.status_code == 200
+        rows = response.json()
+        assert [row["section"] for row in rows] == ["Resumo", "Achado 1", "Ressalva"]
+        assert rows[0]["text"] == "A turbidez aumentou."
+        assert rows[1]["evidenceIds"] == ", ".join(IDS[:2])
+        assert rows[2]["text"] == "Não é laudo oficial."
+        assert len({row["generatedAt"] for row in rows}) == 1
+        assert len(calls) == 1
+        assert calls[0][1] == "trend"
+        assert TestClient(app).post("/v1/analysis?format=other", json=body).status_code == 422
     finally:
         app.dependency_overrides.clear()

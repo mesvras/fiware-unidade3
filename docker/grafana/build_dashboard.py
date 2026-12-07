@@ -101,10 +101,50 @@ dashboard = {
                               "query": ",".join(f"{option['text']} : {option['value']}" for option in area_options),
                               "current": {"text": "Todas", "value": "all"}, "options": area_options,
                               "multi": False, "includeAll": False}]},
+    "links": [{"type": "link", "title": "Análise histórica com IA", "url": "/d/natal-analysis",
+               "icon": "external link", "targetBlank": False, "includeVars": False, "keepTime": False}],
     "panels": panels,
 }
 
+
+analysis_body = json.dumps({"pointId": "${point}", "start": "${__from:date:iso}",
+                            "end": "${__to:date:iso}", "question": "${question}"})
+analysis_query = {"refId": "A", "datasource": DS, "type": "json", "source": "url", "parser": "backend",
+                  "format": "table", "url": "http://api:8000/v1/analysis?format=table",
+                  "url_options": {"method": "POST", "body_type": "raw",
+                                  "body_content_type": "application/json", "data": analysis_body},
+                  "root_selector": "$", "columns": columns(
+                      ("section", "Tipo", "string"), ("text", "Análise", "string"),
+                      ("evidenceIds", "IDs das medições", "string"),
+                      ("generatedAt", "Gerado em", "timestamp")), "filters": []}
+analysis_dashboard = {
+    "uid": "natal-analysis", "title": "Análise histórica com IA · Natal", "tags": ["natal", "governo", "ia"],
+    "description": "Interpretação assistida das medições históricas; não é laudo oficial.",
+    "schemaVersion": 41, "version": 1, "timezone": "America/Fortaleza", "refresh": "",
+    "time": {"from": "now-12h", "to": "now"},
+    "templating": {"list": [
+        {"name": "point", "label": "ID do ponto de coleta", "type": "textbox",
+         "query": "sim-coleta-praia-do-coqueiral-01",
+         "current": {"text": "sim-coleta-praia-do-coqueiral-01", "value": "sim-coleta-praia-do-coqueiral-01"}},
+        {"name": "question", "label": "Análise", "type": "custom", "query": "Tendência : trend,Picos e quedas : anomaly,Comparação : compare",
+         "current": {"text": "Tendência", "value": "trend"},
+         "options": [{"text": "Tendência", "value": "trend", "selected": True},
+                     {"text": "Picos e quedas", "value": "anomaly", "selected": False},
+                     {"text": "Comparação", "value": "compare", "selected": False}],
+         "multi": False, "includeAll": False}]},
+    "links": [{"type": "link", "title": "Voltar ao painel do governo", "url": "/d/natal-government",
+               "icon": "external link", "targetBlank": False, "includeVars": False, "keepTime": False}],
+    "panels": [
+        {"id": 1, "title": "Como usar", "type": "text", "gridPos": {"x": 0, "y": 0, "w": 24, "h": 3},
+         "options": {"mode": "markdown", "content": "Escolha o **ID do ponto de coleta**, a **análise** e um período histórico de até **90 dias**. O painel consulta a OpenAI ao abrir ou alterar os filtros; o botão de atualizar consulta novamente. A atualização automática está desligada. Os achados citam IDs de medições; esta análise não é laudo oficial."}},
+        panel(2, "Resultado e evidências", "table", 3, 12, analysis_query,
+              "Uma requisição à API por atualização. As ressalvas aparecem após os achados.",
+              {"showHeader": True})
+    ],
+}
+
 if __name__ == "__main__":
-    output = HERE / "dashboards/government.json"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\n")
+    for name, model in (("government", dashboard), ("analysis", analysis_dashboard)):
+        output = HERE / f"dashboards/{name}.json"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n")

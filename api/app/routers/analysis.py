@@ -3,7 +3,7 @@ import time
 from datetime import timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from .. import analysis as historical
@@ -32,6 +32,20 @@ class RequestBody(BaseModel):
     question: Literal["trend", "anomaly", "compare"]
 
 
+def dashboard_rows(report: dict) -> list[dict]:
+    """Representa uma análise em uma única tabela do Grafana."""
+    generated_at = report["generatedAt"]
+    rows = [{"order": 0, "section": "Resumo", "text": report["summary"],
+             "evidenceIds": "", "generatedAt": generated_at}]
+    rows.extend({"order": index, "section": f"Achado {index}", "text": finding["text"],
+                 "evidenceIds": ", ".join(finding["evidenceIds"]), "generatedAt": generated_at}
+                for index, finding in enumerate(report["findings"], 1))
+    rows.extend({"order": index, "section": "Ressalva", "text": caveat,
+                 "evidenceIds": "", "generatedAt": generated_at}
+                for index, caveat in enumerate(report["caveats"], len(rows)))
+    return rows
+
+
 def validate(body: RequestBody, principal: Principal):
     if not principal.roles.intersection(ALLOWED):
         raise ApiError(403, "acesso negado")
@@ -54,7 +68,8 @@ async def analysis_context(body: RequestBody, orion: Orion = Depends(get_orion),
 
 
 @router.post("")
-async def analysis_report(body: RequestBody, request: Request, orion: Orion = Depends(get_orion), quantumleap: QuantumLeap = Depends(get_quantumleap),
+async def analysis_report(body: RequestBody, request: Request, format: Literal["report", "table"] = Query("report"),
+                          orion: Orion = Depends(get_orion), quantumleap: QuantumLeap = Depends(get_quantumleap),
                           principal: Principal = Depends(current_principal)):
     start, end = validate(body, principal)
     runtime = request.app.state.analysis_runtime
@@ -86,8 +101,9 @@ async def analysis_report(body: RequestBody, request: Request, orion: Orion = De
     finally:
         await runtime.observe(outcome, time.monotonic() - started)
     from ..convert import now
-    return {"pointId": body.pointId, "interval": context["interval"], "question": body.question,
-            "generatedAt": now(), "source": context["source"], "contextSummary": context["summary"], **result}
+    report = {"pointId": body.pointId, "interval": context["interval"], "question": body.question,
+              "generatedAt": now(), "source": context["source"], "contextSummary": context["summary"], **result}
+    return dashboard_rows(report) if format == "table" else report
 
 
 @router.get("/metrics")

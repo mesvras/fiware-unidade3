@@ -1,0 +1,156 @@
+{
+  "uid": "natal-analysis",
+  "title": "Análise histórica com IA · Natal",
+  "tags": [
+    "natal",
+    "governo",
+    "ia"
+  ],
+  "description": "Interpretação assistida das medições históricas; não é laudo oficial.",
+  "schemaVersion": 41,
+  "version": 1,
+  "timezone": "America/Fortaleza",
+  "refresh": "",
+  "time": {
+    "from": "now-12h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "point",
+        "label": "ID do ponto de coleta",
+        "type": "textbox",
+        "query": "sim-coleta-praia-do-coqueiral-01",
+        "current": {
+          "text": "sim-coleta-praia-do-coqueiral-01",
+          "value": "sim-coleta-praia-do-coqueiral-01"
+        }
+      },
+      {
+        "name": "question",
+        "label": "Análise",
+        "type": "custom",
+        "query": "Tendência : trend,Picos e quedas : anomaly,Comparação : compare",
+        "current": {
+          "text": "Tendência",
+          "value": "trend"
+        },
+        "options": [
+          {
+            "text": "Tendência",
+            "value": "trend",
+            "selected": true
+          },
+          {
+            "text": "Picos e quedas",
+            "value": "anomaly",
+            "selected": false
+          },
+          {
+            "text": "Comparação",
+            "value": "compare",
+            "selected": false
+          }
+        ],
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Voltar ao painel do governo",
+      "url": "/d/natal-government",
+      "icon": "external link",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": false
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Como usar",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Escolha o **ID do ponto de coleta**, a **análise** e um período histórico de até **90 dias**. O painel consulta a OpenAI ao abrir ou alterar os filtros; o botão de atualizar consulta novamente. A atualização automática está desligada. Os achados citam IDs de medições; esta análise não é laudo oficial."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Resultado e evidências",
+      "type": "table",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "natal-api"
+      },
+      "description": "Uma requisição à API por atualização. As ressalvas aparecem após os achados.",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "natal-api"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "http://api:8000/v1/analysis?format=table",
+          "url_options": {
+            "method": "POST",
+            "body_type": "raw",
+            "body_content_type": "application/json",
+            "data": "{\"pointId\": \"${point}\", \"start\": \"${__from:date:iso}\", \"end\": \"${__to:date:iso}\", \"question\": \"${question}\"}"
+          },
+          "root_selector": "$",
+          "columns": [
+            {
+              "selector": "section",
+              "text": "Tipo",
+              "type": "string"
+            },
+            {
+              "selector": "text",
+              "text": "Análise",
+              "type": "string"
+            },
+            {
+              "selector": "evidenceIds",
+              "text": "IDs das medições",
+              "type": "string"
+            },
+            {
+              "selector": "generatedAt",
+              "text": "Gerado em",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

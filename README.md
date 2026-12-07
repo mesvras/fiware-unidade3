@@ -156,6 +156,8 @@ Comandos, volumes e variáveis estão em [`simulators/README.md`](simulators/REA
 
 A API oferece `POST /v1/analysis/context` para medições e agregados numéricos e `POST /v1/analysis` para interpretação com evidências. O provedor é opcional; configuração, contrato, limites e dependências estão em [`api/ANALYSIS.md`](api/ANALYSIS.md).
 
+Com a stack e as medições simuladas carregadas, abra [a análise histórica no Grafana](http://localhost:3000/d/natal-analysis) ou siga o link no painel do governo. Defina `API_TENANT=natal` e `ANALYSIS_LLM_URL`, `ANALYSIS_LLM_KEY`, `ANALYSIS_LLM_MODEL` em `docker/.env` antes de iniciar a stack; a atualização automática do painel de IA fica desligada.
+
 ## Segurança e privacidade
 
 - Apenas o perímetro é exposto; o acesso direto aos serviços internos é bloqueado.
