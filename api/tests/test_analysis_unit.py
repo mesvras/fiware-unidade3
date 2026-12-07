@@ -38,13 +38,13 @@ class QuantumLeapStub:
         self.water_rows = WATER if water is None else water
         self.rain_rows = RAIN if rain is None else rain
 
-    async def water(self, point_id):
+    async def water(self, point_id, *, limit=10000, offset=0):
         assert point_id == "p1"
-        return self.water_rows
+        return self.water_rows[offset:offset + limit]
 
-    async def rain(self, station_id):
+    async def rain(self, station_id, *, limit=10000, offset=0):
         assert station_id == "s1"
-        return self.rain_rows
+        return self.rain_rows[offset:offset + limit]
 
 
 WATER = [
