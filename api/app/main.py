@@ -9,7 +9,7 @@ from .auth import Verifier, authenticate, writer
 from .config import settings
 from .orion import Orion, OrionUnavailable
 from .quantumleap import QuantumLeap
-from .routers import availability, bathing_reports, bathing_status, beaches, events, government, hotels, stations, venues
+from .routers import analysis, availability, bathing_reports, bathing_status, beaches, events, government, hotels, stations, venues
 
 class StripQuery(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
@@ -34,6 +34,7 @@ ROUTES = (
     (stations.sampling_points, "gestor-governo"),
     (stations.weather_stations, "gestor-governo"),
     (government.router, None),
+    (analysis.router, None),
 )
 
 

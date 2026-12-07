@@ -169,6 +169,9 @@ services:
       CONTEXT_URL: http://context/natal-context.jsonld
       NGSILD_TENANT: ${API_TENANT:-}
       AUTH_ENABLED: "false"
+      ANALYSIS_LLM_URL: ${ANALYSIS_LLM_URL:-}
+      ANALYSIS_LLM_KEY: ${ANALYSIS_LLM_KEY:-}
+      ANALYSIS_LLM_MODEL: ${ANALYSIS_LLM_MODEL:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
       interval: 10s

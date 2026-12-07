@@ -13,7 +13,7 @@ from .errors import ApiError
 
 log = logging.getLogger("app.auth")
 
-ROLES = ("hotelaria", "bares-restaurantes", "produtor-cultural", "gestor-governo")
+ROLES = ("hotelaria", "bares-restaurantes", "produtor-cultural", "gestor-governo", "analista-governo")
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 REQUIRED_CLAIMS = ["exp", "iat", "iss", "aud", "sub"]
 OWNER_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{3,64}$")

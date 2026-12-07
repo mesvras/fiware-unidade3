@@ -152,6 +152,10 @@ docker compose --profile sim run --rm simulator check all
 
 Comandos, volumes e variáveis estão em [`simulators/README.md`](simulators/README.md).
 
+### Análise histórica assistida por LLM
+
+A API oferece `POST /v1/analysis/context` para medições e agregados numéricos e `POST /v1/analysis` para interpretação com evidências. O provedor é opcional; configuração, contrato, limites e dependências estão em [`api/ANALYSIS.md`](api/ANALYSIS.md).
+
 ## Segurança e privacidade
 
 - Apenas o perímetro é exposto; o acesso direto aos serviços internos é bloqueado.

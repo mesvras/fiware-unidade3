@@ -35,8 +35,17 @@ class Settings:
     jwks_cache_seconds: int = int(os.environ.get("JWKS_CACHE_SECONDS", "300"))
     jwks_min_refresh_seconds: int = int(os.environ.get("JWKS_MIN_REFRESH_SECONDS", "30"))
     max_token_bytes: int = int(os.environ.get("MAX_TOKEN_BYTES", "8192"))
+    analysis_llm_url: str = os.environ.get("ANALYSIS_LLM_URL", "")
+    analysis_llm_key: str = os.environ.get("ANALYSIS_LLM_KEY", "")
+    analysis_llm_model: str = os.environ.get("ANALYSIS_LLM_MODEL", "")
+    analysis_llm_timeout: float = float(os.environ.get("ANALYSIS_LLM_TIMEOUT", "20"))
+    analysis_max_records: int = int(os.environ.get("ANALYSIS_MAX_RECORDS", "500"))
 
     def problems(self) -> list[str]:
+        if self.analysis_max_records < 1 or self.analysis_max_records > 2000:
+            return ["ANALYSIS_MAX_RECORDS deve ficar entre 1 e 2000"]
+        if self.analysis_llm_url and (not self.analysis_llm_key or not self.analysis_llm_model or not self.analysis_llm_url.startswith("https://")):
+            return ["ANALYSIS_LLM_URL exige HTTPS, ANALYSIS_LLM_KEY e ANALYSIS_LLM_MODEL"]
         if self.orion_connections < 1:
             return ["ORION_MAX_CONNECTIONS deve ser 1 ou maior"]
         if not 0 < self.estimate_rain_coverage <= 1:
