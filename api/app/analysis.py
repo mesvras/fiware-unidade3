@@ -11,6 +11,9 @@ METRICS = {
     "WaterQualityObserved": ("turbidity", "salinity"),
     "WeatherObserved": ("precipitation", "precipitationIntervalMinutes"),
 }
+DEFAULT_CADENCE_MINUTES = {"WaterQualityObserved": 60, "WeatherObserved": 60}
+TREND_METRICS = frozenset({"turbidity", "salinity", "precipitation"})
+MAX_GAP_EXAMPLES = 5
 PAGE_SIZE = 500
 MAX_SCANNED_PER_SOURCE = 50_000
 
@@ -67,20 +70,82 @@ async def fetch_interval(quantumleap, entity_type: str, source_id: str,
     return list(selected.values())
 
 
-def summarize(rows: list[dict]) -> dict:
+def metric_trend(observations: list[dict], name: str) -> dict:
+    observed = sorted((instant(row["time"]), float(row[name]), row["id"])
+                      for row in observations if name in row)
+    trend = {"direction": "insufficient", "slopePerDay": None,
+             "firstValue": observed[0][1], "lastValue": observed[-1][1],
+             "firstEvidenceId": observed[0][2], "lastEvidenceId": observed[-1][2]}
+    if len(observed) < 3:
+        return trend
+    first_time = observed[0][0]
+    x = [(at - first_time).total_seconds() / 86400 for at, _, _ in observed]
+    avg_x = mean(x)
+    avg_y = mean(value for _, value, _ in observed)
+    denominator = sum((at - avg_x) ** 2 for at in x)
+    if denominator == 0:
+        return trend
+    slope = round(sum((at - avg_x) * (value - avg_y)
+                      for at, (_, value, _) in zip(x, observed)) / denominator, 4)
+    change = round(observed[-1][1] - observed[0][1], 4)
+    if slope > 0 and change > 0:
+        direction = "increasing"
+    elif slope < 0 and change < 0:
+        direction = "decreasing"
+    elif slope == 0 and change == 0:
+        direction = ("stable" if all(value == observed[0][1] for _, value, _ in observed)
+                     else "mixed")
+    else:
+        direction = "mixed"
+    return {**trend, "direction": direction, "slopePerDay": slope}
+
+
+def coverage(rows: list[dict], cadence_minutes: int) -> dict:
+    observed = sorted((instant(row["time"]), row["id"]) for row in rows)
+    intervals = []
+    for (before, before_id), (after, after_id) in zip(observed, observed[1:]):
+        duration = (after - before).total_seconds() / 60
+        if duration > cadence_minutes * 1.5:
+            intervals.append({"start": before.isoformat().replace("+00:00", "Z"),
+                              "end": after.isoformat().replace("+00:00", "Z"),
+                              "durationMinutes": round(duration, 2),
+                              "beforeEvidenceId": before_id, "afterEvidenceId": after_id})
+    intervals.sort(key=lambda gap: (-gap["durationMinutes"], gap["start"]))
+    return {"expectedCadenceMinutes": cadence_minutes,
+            "gapThresholdMinutes": cadence_minutes * 1.5,
+            "firstObserved": observed[0][0].isoformat().replace("+00:00", "Z") if observed else None,
+            "lastObserved": observed[-1][0].isoformat().replace("+00:00", "Z") if observed else None,
+            "gapCount": len(intervals),
+            "largestGapMinutes": intervals[0]["durationMinutes"] if intervals else None,
+            "gaps": intervals[:MAX_GAP_EXAMPLES],
+            "gapsTruncated": len(intervals) > MAX_GAP_EXAMPLES}
+
+
+def summarize(rows: list[dict], cadence_minutes: dict[str, int] | None = None) -> dict:
+    cadence = cadence_minutes or DEFAULT_CADENCE_MINUTES
     out = {}
     for entity_type, names in METRICS.items():
         subset = [r for r in rows if r["type"] == entity_type]
         metrics = {}
+        missing = {}
         for name in names:
             values = [float(r[name]) for r in subset if name in r]
+            if len(values) < len(subset):
+                missing[name] = len(subset) - len(values)
             if values:
-                metrics[name] = {"count": len(values), "min": min(values), "max": max(values), "mean": round(mean(values), 4)}
-        out[entity_type] = {"count": len(subset), "metrics": metrics}
+                metric = {"count": len(values), "min": min(values), "max": max(values),
+                          "mean": round(mean(values), 4)}
+                if name in TREND_METRICS:
+                    metric["trend"] = metric_trend(subset, name)
+                metrics[name] = metric
+        out[entity_type] = {"count": len(subset), "metrics": metrics,
+                            "missingMetricCounts": missing,
+                            "coverage": coverage(subset, cadence[entity_type])}
     return out
 
 
-async def context(orion, quantumleap, point_slug: str, start: datetime, end: datetime, cap: int) -> dict:
+async def context(orion, quantumleap, point_slug: str, start: datetime, end: datetime, cap: int,
+                  cadence_minutes: dict[str, int] | None = None) -> dict:
     point = await orion.get(urn("PointOfInterest", point_slug))
     if not point or "bathingSamplingPoint" not in (value(point, "category") or []):
         raise ApiError(404, "ponto de coleta não encontrado")
@@ -97,8 +162,9 @@ async def context(orion, quantumleap, point_slug: str, start: datetime, end: dat
         "pointId": point_slug,
         "interval": {"start": start.isoformat().replace("+00:00", "Z"), "end": end.isoformat().replace("+00:00", "Z")},
         "source": "QuantumLeap: séries históricas de WaterQualityObserved e WeatherObserved",
-        "summary": summarize(rows),
+        "summary": summarize(rows, cadence_minutes),
         "measurements": rows,
         "caveats": ["Medições de sonda são estimativas, não laudos oficiais.",
-                    "A ausência de registros não prova continuidade nem qualidade da água."],
+                    "A ausência de registros não prova continuidade nem qualidade da água.",
+                    "Intervalos sem registro não demonstram falha de sensor nem explicam sua causa."],
     }

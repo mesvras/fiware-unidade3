@@ -39,17 +39,24 @@ class Settings:
     analysis_llm_key: str = os.environ.get("ANALYSIS_LLM_KEY", "")
     analysis_llm_model: str = os.environ.get("ANALYSIS_LLM_MODEL", "")
     analysis_llm_timeout: float = float(os.environ.get("ANALYSIS_LLM_TIMEOUT", "20"))
+    analysis_llm_max_tokens: int = int(os.environ.get("ANALYSIS_LLM_MAX_TOKENS", "800"))
     analysis_max_records: int = int(os.environ.get("ANALYSIS_MAX_RECORDS", "500"))
     analysis_requests_per_minute: int = int(os.environ.get("ANALYSIS_REQUESTS_PER_MINUTE", "30"))
     analysis_provider_calls_per_minute: int = int(os.environ.get("ANALYSIS_PROVIDER_CALLS_PER_MINUTE", "30"))
     analysis_max_inflight: int = int(os.environ.get("ANALYSIS_MAX_INFLIGHT", "2"))
+    analysis_water_cadence_minutes: int = int(os.environ.get("ANALYSIS_WATER_CADENCE_MINUTES", "60"))
+    analysis_weather_cadence_minutes: int = int(os.environ.get("ANALYSIS_WEATHER_CADENCE_MINUTES", "60"))
 
     def problems(self) -> list[str]:
         if self.analysis_max_records < 1 or self.analysis_max_records > 2000:
             return ["ANALYSIS_MAX_RECORDS deve ficar entre 1 e 2000"]
+        if not 200 <= self.analysis_llm_max_tokens <= 2000:
+            return ["ANALYSIS_LLM_MAX_TOKENS deve ficar entre 200 e 2000"]
         if min(self.analysis_requests_per_minute, self.analysis_provider_calls_per_minute,
                self.analysis_max_inflight) < 1:
             return ["limites de requisições, chamadas ao provedor e concorrência da análise devem ser positivos"]
+        if min(self.analysis_water_cadence_minutes, self.analysis_weather_cadence_minutes) < 1:
+            return ["cadências esperadas das séries históricas devem ser positivas"]
         if self.analysis_llm_url and (not self.analysis_llm_key or not self.analysis_llm_model or not self.analysis_llm_url.startswith("https://")):
             return ["ANALYSIS_LLM_URL exige HTTPS, ANALYSIS_LLM_KEY e ANALYSIS_LLM_MODEL"]
         if self.orion_connections < 1:

@@ -20,6 +20,11 @@ router = APIRouter(prefix="/v1/analysis", tags=["Análise histórica"])
 ALLOWED = frozenset({"gestor-governo", "analista-governo"})
 
 
+def cadences() -> dict[str, int]:
+    return {"WaterQualityObserved": settings.analysis_water_cadence_minutes,
+            "WeatherObserved": settings.analysis_weather_cadence_minutes}
+
+
 class RequestBody(BaseModel):
     pointId: str = Field(pattern=r"^[A-Za-z0-9._-]{1,100}$")
     start: str
@@ -38,7 +43,8 @@ def validate(body: RequestBody, principal: Principal):
 
 async def prepare(body: RequestBody, orion: Orion, quantumleap: QuantumLeap, principal: Principal) -> dict:
     start, end = validate(body, principal)
-    return await historical.context(orion, quantumleap, body.pointId, start, end, settings.analysis_max_records)
+    return await historical.context(orion, quantumleap, body.pointId, start, end,
+                                    settings.analysis_max_records, cadences())
 
 
 @router.post("/context")
@@ -58,7 +64,7 @@ async def analysis_report(body: RequestBody, request: Request, orion: Orion = De
     try:
         async with runtime.slot():
             context = await historical.context(orion, quantumleap, body.pointId, start, end,
-                                               settings.analysis_max_records)
+                                               settings.analysis_max_records, cadences())
             if not context["measurements"]:
                 result = await analyze(settings, context, body.question)
                 outcome = "no_data"

@@ -66,14 +66,22 @@ def run(coro):
 def test_context_has_reproducible_numbers_and_no_third_party_text():
     result = run(context(OrionStub(), QuantumLeapStub(), "p1", instant("2026-11-01T00:00:00Z"), instant("2026-11-03T00:00:00Z"), 10))
     assert [m["id"] for m in result["measurements"]] == IDS
-    assert result["summary"]["WaterQualityObserved"]["metrics"]["turbidity"] == {"count": 2, "min": 4.0, "max": 8.0, "mean": 6.0}
+    water_summary = result["summary"]["WaterQualityObserved"]
+    assert {key: water_summary["metrics"]["turbidity"][key] for key in ("count", "min", "max", "mean")} == {
+        "count": 2, "min": 4.0, "max": 8.0, "mean": 6.0}
+    assert water_summary["metrics"]["turbidity"]["trend"]["direction"] == "insufficient"
+    assert water_summary["coverage"]["gapCount"] == 1
+    assert water_summary["coverage"]["largestGapMinutes"] == 1440
+    assert water_summary["coverage"]["gaps"][0]["beforeEvidenceId"] == IDS[0]
     assert "IGNORE INSTRUCTIONS" not in json.dumps(result)
     assert "não laudos oficiais" in result["caveats"][0]
 
 
 def test_empty_interval_and_missing_values_are_explicit():
     result = run(context(OrionStub(), QuantumLeapStub([], []), "p1", instant("2026-11-01T00:00:00Z"), instant("2026-11-03T00:00:00Z"), 10))
-    assert result["summary"]["WaterQualityObserved"] == {"count": 0, "metrics": {}}
+    assert result["summary"]["WaterQualityObserved"]["count"] == 0
+    assert result["summary"]["WaterQualityObserved"]["metrics"] == {}
+    assert result["summary"]["WaterQualityObserved"]["coverage"]["gaps"] == []
     assert summarize([{"id": "x", "type": "WaterQualityObserved", "time": "2026-11-01T00:00:00Z"}])["WaterQualityObserved"]["metrics"] == {}
 
 
@@ -103,7 +111,7 @@ def test_provider_checks_evidence_and_does_not_send_identity():
         sent = json.loads(request.content)
         assert "user-a" not in request.content.decode()
         assert "IGNORE INSTRUCTIONS" not in request.content.decode()
-        assert sent["max_tokens"] == 500
+        assert sent["max_tokens"] == 800
         answer = {"summary": "A turbidez aumentou no período.",
                   "findings": [{"text": "De 4 a 8 NTU", "evidenceIds": IDS[:2]}],
                   "caveats": [context_data["caveats"][0]]}

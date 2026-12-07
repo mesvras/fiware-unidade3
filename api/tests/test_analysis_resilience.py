@@ -141,6 +141,20 @@ def test_malformed_evidence_is_a_provider_error():
     assert error.value.status == 502
 
 
+def test_truncated_model_response_is_reported_as_invalid():
+    cfg = SimpleNamespace(analysis_llm_url="https://llm.example/v1/chat/completions",
+                          analysis_llm_key="secret", analysis_llm_model="test", analysis_llm_timeout=1)
+    context = {"measurements": [{"id": "m1", "time": "2026-11-01T00:00:00Z"}], "caveats": []}
+
+    def truncated(_):
+        return httpx.Response(200, json={"choices": [{"finish_reason": "length",
+                                                      "message": {"content": '{"summary":"incompleta"'}}]})
+
+    with pytest.raises(ApiError) as error:
+        run(analyze(cfg, context, "trend", httpx.MockTransport(truncated)))
+    assert error.value.status == 502
+
+
 def test_provider_outage_does_not_block_context_and_metrics(monkeypatch):
     prior = app.state.analysis_runtime
     clock = [100.0]

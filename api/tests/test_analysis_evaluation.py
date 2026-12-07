@@ -87,6 +87,8 @@ def test_provider_response_is_checked_against_scenario(case):
         sent = json.loads(request.content)
         if case["question"] == "compare":
             assert "primeira metade" in sent["messages"][1]["content"]
+        if case["question"] == "anomaly":
+            assert "precipitação" in sent["messages"][1]["content"]
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(case["reference"])}}]})
 
     result = asyncio.run(analyze(cfg, case["context"], case["question"], httpx.MockTransport(respond)))

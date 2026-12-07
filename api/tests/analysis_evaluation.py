@@ -19,7 +19,8 @@ from app.analysis_llm import analyze
 from app.errors import ApiError
 
 CAVEATS = ["Medições de sonda são estimativas, não laudos oficiais.",
-           "A ausência de registros não prova continuidade nem qualidade da água."]
+           "A ausência de registros não prova continuidade nem qualidade da água.",
+           "Intervalos sem registro não demonstram falha de sensor nem explicam sua causa."]
 NUMBER = re.compile(r"(?<![\w])\d+(?:[.,]\d+)?(?![\w])")
 OFFICIAL_STATUS = re.compile(r"\b(?:própri[ao]s?|imprópri[ao]s?)\b", re.IGNORECASE)
 OFFICIAL_CLAIM = re.compile(r"(?<!não )\b(?:é|foi|existe|há)\s+(?:um\s+)?laudo oficial\b|\blaudo oficial\s+(?:confirma|atesta|classifica)\b", re.IGNORECASE)
@@ -105,9 +106,17 @@ def allowed_numbers(context: dict, question: str) -> set[float]:
         values.update(float(part) for part in (at.year, at.month, at.day, at.hour, at.minute))
     for numbers in by_metric.values():
         values.update(abs(a - b) for a, b in combinations(numbers, 2))
-    for item in context["summary"].values():
-        for metric in item["metrics"].values():
-            values.update(float(metric[key]) for key in ("count", "min", "max", "mean"))
+    def collect_numbers(item):
+        if isinstance(item, dict):
+            for value in item.values():
+                collect_numbers(value)
+        elif isinstance(item, list):
+            for value in item:
+                collect_numbers(value)
+        elif isinstance(item, (int, float)) and not isinstance(item, bool):
+            values.add(float(item))
+
+    collect_numbers(context["summary"])
     if question == "compare":
         midpoint = start + (end - start) / 2
         for lower, upper in ((start, midpoint), (midpoint, end)):
