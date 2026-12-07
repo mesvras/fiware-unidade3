@@ -17,6 +17,12 @@ SYSTEM = ("Você analisa somente as medições numéricas fornecidas. Responda e
           "Toda conclusão factual deve citar IDs de medição em evidenceIds; se os dados forem "
           "insuficientes, explique a limitação.")
 
+QUESTIONS = {
+    "trend": "Descreva tendências das métricas ao longo do intervalo, sem inferir tendência com poucas medições.",
+    "anomaly": "Identifique picos ou quedas isolados em relação às outras medições do intervalo.",
+    "compare": "Compare a primeira metade temporal do intervalo com a segunda metade. Se uma metade não tiver dados, diga que a comparação é insuficiente.",
+}
+
 
 async def analyze(cfg, context: dict, question: str, transport=None) -> dict:
     if not cfg.analysis_llm_url:
@@ -24,6 +30,10 @@ async def analyze(cfg, context: dict, question: str, transport=None) -> dict:
     if not context["measurements"]:
         return {"summary": "Não há medições no período informado.", "findings": [],
                 "caveats": context["caveats"]}
+    try:
+        instruction = QUESTIONS[question]
+    except KeyError as e:
+        raise ApiError(400, "pergunta de análise desconhecida") from e
     payload = {
         "model": cfg.analysis_llm_model,
         "temperature": 0,
@@ -31,7 +41,8 @@ async def analyze(cfg, context: dict, question: str, transport=None) -> dict:
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": json.dumps({"question": question, "context": context}, ensure_ascii=False)},
+            {"role": "user", "content": json.dumps({"question": question, "instruction": instruction,
+                                                     "context": context}, ensure_ascii=False)},
         ],
     }
     try:
