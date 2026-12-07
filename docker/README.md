@@ -28,7 +28,7 @@ As consultas tabulares internas ficam em `/internal/government/{areas,hotels,res
 
 ## API da plataforma
 
-O serviço `api` é construído a partir de `api/Dockerfile`, com o repositório como contexto de build, porque a imagem inclui `pkg/` (schemas e `spec.py`). A API roda sem root, na porta 8000, sem publicar porta no host. Ela participa da rede interna de dados e da rede `llm_egress`, usada para acessar o provedor HTTPS quando `ANALYSIS_LLM_*` está configurado. A variável `API_TENANT` define o tenant NGSI-LD; vazia, usa o tenant padrão. A API usa uma só conexão com o Orion-LD (`ORION_MAX_CONNECTIONS`, padrão 1) e põe as requisições em fila; veja "Requisições simultâneas ao Orion-LD" abaixo.
+O serviço `api` é construído a partir de `api/Dockerfile`, com o repositório como contexto de build, porque a imagem inclui `pkg/` (schemas e `spec.py`). A API roda sem root, na porta 8000, sem publicar porta no host. Ela participa da rede interna de dados e da rede `llm_egress`, usada para acessar o provedor HTTPS quando `ANALYSIS_LLM_*` está configurado. A variável `API_TENANT` define o tenant NGSI-LD; vazia, usa o tenant padrão. A API usa uma só conexão com o Orion-LD (`ORION_MAX_CONNECTIONS`, padrão 1) e põe as requisições em fila; veja "Requisições simultâneas ao Orion-LD" abaixo. A análise LLM limita solicitações, tentativas HTTP ao provedor e concorrência com `ANALYSIS_REQUESTS_PER_MINUTE`, `ANALYSIS_PROVIDER_CALLS_PER_MINUTE` e `ANALYSIS_MAX_INFLIGHT`; veja `api/ANALYSIS.md` para o endpoint de métricas.
 
 ### Autenticação e autorização
 

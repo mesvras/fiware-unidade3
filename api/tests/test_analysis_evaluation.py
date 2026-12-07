@@ -51,6 +51,17 @@ def test_evaluator_accepts_interval_end_and_means_of_temporal_halves():
     assert evaluate(case, answer) == []
 
 
+def test_evaluator_does_not_confuse_first_half_with_second_half():
+    case = CASES[2]
+    answer = {**case["reference"], "summary": "Na segunda metade, a turbidez aumentou.",
+              "findings": [
+                  {"text": "Na primeira metade a turbidez foi menor.",
+                   "evidenceIds": [case["evidence"][0][0]]},
+                  {"text": "Na segunda metade a turbidez foi maior.",
+                   "evidenceIds": [case["evidence"][0][1]]}]}
+    assert evaluate(case, answer) == []
+
+
 def test_evaluator_accepts_factual_findings_with_one_sample():
     case = CASES[3]
     answer = {**case["reference"], "findings": [

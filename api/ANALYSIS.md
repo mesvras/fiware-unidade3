@@ -22,7 +22,13 @@ Cada achado precisa citar IDs presentes no contexto. A API rejeita IDs inventado
 
 ## Provedor e falhas
 
-Defina `ANALYSIS_LLM_URL` (HTTPS, URL completa de `/chat/completions`), `ANALYSIS_LLM_KEY` e `ANALYSIS_LLM_MODEL` no ambiente do serviço. Sem provedor, `/context` continua disponível e `/v1/analysis` responde 503. O timeout padrão é 20 segundos (`ANALYSIS_LLM_TIMEOUT`). A chamada limita a resposta a 500 tokens, não segue redirects e erros do provedor viram 503 sem expor chave ou corpo da resposta. Um contexto vazio devolve uma resposta de dados insuficientes sem chamar o provedor.
+Defina `ANALYSIS_LLM_URL` (HTTPS, URL completa de `/chat/completions`), `ANALYSIS_LLM_KEY` e `ANALYSIS_LLM_MODEL` no ambiente do serviço. Sem provedor, `/context` continua disponível e `/v1/analysis` responde 503 quando há medições. O prazo total da chamada ao provedor, incluindo uma eventual segunda tentativa, é 20 segundos por padrão (`ANALYSIS_LLM_TIMEOUT`). A chamada limita a resposta a 500 tokens, não segue redirects e erros do provedor viram 503 sem expor chave ou corpo da resposta. Um contexto vazio devolve uma resposta de dados insuficientes sem chamar o provedor, mesmo sem configuração de LLM.
+
+## Resiliência e métricas
+
+`POST /v1/analysis` aceita até 30 solicitações por minuto, incluindo períodos sem dados, e 2 simultâneas por processo, configuráveis por `ANALYSIS_REQUESTS_PER_MINUTE` e `ANALYSIS_MAX_INFLIGHT`. A admissão ocorre antes da consulta histórica para evitar que solicitações recusadas ocupem Orion/QuantumLeap. Cada tentativa HTTP ao provedor, inclusive o retry, consome também o orçamento separado `ANALYSIS_PROVIDER_CALLS_PER_MINUTE` (padrão 30). Os limites são globais para o processo da API; em uma instalação com várias réplicas, use também um limitador compartilhado no gateway. Quando um limite é atingido, a API retorna 429 com `Retry-After`. Consultas a `/context` e a balneabilidade não dependem desses limites nem do provedor.
+
+Falhas 429 e 503 do provedor permitem no máximo uma segunda tentativa. Sem `Retry-After`, a espera é de 250 ms; com o cabeçalho, a espera informada é respeitada até 2 segundos. Se a espera for maior, não há retry nessa solicitação. Outros erros não são repetidos. Os logs registram apenas a classe da falha, sem chave, corpo da resposta ou prompt. `GET /v1/analysis/metrics` exige papel `gestor-governo` ou `analista-governo` e retorna contadores agregados por resultado (`success`, `no_data`, `provider_unavailable`, `invalid_response`, `context_error`, `internal_error`, `rate_limited`, `busy`, `cancelled`), tentativas HTTP acumuladas, solicitações em andamento e duração acumulada desde a admissão. Não inclui usuários, pontos, prompts ou credenciais. Os contadores são reiniciados quando o processo é reiniciado.
 
 ## Fonte e evolução
 

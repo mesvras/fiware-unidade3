@@ -3,6 +3,9 @@
 import asyncio
 import json
 import logging
+import math
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import httpx
 
@@ -22,14 +25,35 @@ QUESTIONS = {
     "anomaly": "Identifique picos ou quedas isolados em relação às outras medições do intervalo.",
     "compare": "Compare a primeira metade temporal do intervalo com a segunda metade. Se uma metade não tiver dados, diga que a comparação é insuficiente.",
 }
+MAX_RETRY_DELAY = 2.0
 
 
-async def analyze(cfg, context: dict, question: str, transport=None) -> dict:
-    if not cfg.analysis_llm_url:
-        raise ApiError(503, "provedor de análise não configurado")
+def retry_delay(response: httpx.Response) -> float | None:
+    raw = response.headers.get("Retry-After")
+    if not raw:
+        return 0.25
+    try:
+        delay = float(raw)
+    except ValueError:
+        try:
+            date = parsedate_to_datetime(raw)
+            if date.tzinfo is None:
+                date = date.replace(tzinfo=timezone.utc)
+            delay = (date - datetime.now(timezone.utc)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return 0.25
+    if not math.isfinite(delay):
+        return 0.25
+    delay = max(0.0, delay)
+    return delay if delay <= MAX_RETRY_DELAY else None
+
+
+async def analyze(cfg, context: dict, question: str, transport=None, before_attempt=None) -> dict:
     if not context["measurements"]:
         return {"summary": "Não há medições no período informado.", "findings": [],
                 "caveats": context["caveats"]}
+    if not cfg.analysis_llm_url:
+        raise ApiError(503, "provedor de análise não configurado")
     try:
         instruction = QUESTIONS[question]
     except KeyError as e:
@@ -46,17 +70,24 @@ async def analyze(cfg, context: dict, question: str, transport=None) -> dict:
         ],
     }
     try:
-        async with httpx.AsyncClient(timeout=cfg.analysis_llm_timeout, follow_redirects=False, transport=transport) as client:
-            for attempt in range(2):
-                response = await client.post(cfg.analysis_llm_url, json=payload,
-                                             headers={"Authorization": f"Bearer {cfg.analysis_llm_key}"})
-                if response.status_code not in (429, 503) or attempt:
-                    break
-                await asyncio.sleep(0.25)
-        response.raise_for_status()
-        raw = response.json()["choices"][0]["message"]["content"]
-        answer = json.loads(raw)
-    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as e:
+        async with asyncio.timeout(cfg.analysis_llm_timeout):
+            async with httpx.AsyncClient(timeout=cfg.analysis_llm_timeout, follow_redirects=False,
+                                         transport=transport) as client:
+                for attempt in range(2):
+                    if before_attempt is not None:
+                        await before_attempt()
+                    response = await client.post(cfg.analysis_llm_url, json=payload,
+                                                 headers={"Authorization": f"Bearer {cfg.analysis_llm_key}"})
+                    if response.status_code not in (429, 503) or attempt:
+                        break
+                    delay = retry_delay(response)
+                    if delay is None:
+                        break
+                    await asyncio.sleep(delay)
+            response.raise_for_status()
+            raw = response.json()["choices"][0]["message"]["content"]
+            answer = json.loads(raw)
+    except (httpx.HTTPError, TimeoutError, ValueError, KeyError, IndexError, TypeError) as e:
         log.warning("provedor de análise falhou: %s", type(e).__name__)
         raise ApiError(503, "análise temporariamente indisponível") from e
     ids = {r["id"] for r in context["measurements"]}
@@ -66,7 +97,7 @@ async def analyze(cfg, context: dict, question: str, transport=None) -> dict:
     for finding in answer["findings"]:
         if (not isinstance(finding, dict) or not isinstance(finding.get("text"), str)
                 or not isinstance(finding.get("evidenceIds"), list) or not finding["evidenceIds"]
-                or any(ref not in ids for ref in finding["evidenceIds"])):
+                or any(not isinstance(ref, str) or ref not in ids for ref in finding["evidenceIds"])):
             raise ApiError(502, "provedor retornou evidência inválida")
     if any(not isinstance(x, str) for x in answer["caveats"]):
         raise ApiError(502, "provedor retornou ressalva inválida")

@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from . import errors
 from .auth import Verifier, authenticate, writer
+from .analysis_runtime import AnalysisRuntime
 from .config import settings
 from .orion import Orion, OrionUnavailable
 from .quantumleap import QuantumLeap
@@ -56,6 +57,8 @@ async def lifespan(app: FastAPI):
 
 docs = {} if not settings.auth_enabled else {"docs_url": None, "redoc_url": None, "openapi_url": None}
 app = FastAPI(title="API da plataforma de turismo e cultura de Natal", version="0.1.0", lifespan=lifespan, **docs)
+app.state.analysis_runtime = AnalysisRuntime(settings.analysis_requests_per_minute, settings.analysis_max_inflight,
+                                             settings.analysis_provider_calls_per_minute)
 errors.register(app)
 for router, role in ROUTES:
     app.include_router(router, dependencies=[Depends(authenticate), *([Depends(writer(role))] if role else [])])
