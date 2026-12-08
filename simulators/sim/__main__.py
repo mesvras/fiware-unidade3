@@ -5,7 +5,7 @@ import signal
 import sys
 
 from . import bathing_reports, beaches, events, hotels, rain, venues, water_quality
-from .client import ApiClient
+from .client import ApiClient, ClientCredentials
 from .config import Config
 
 TARGETS = {"hotels": hotels, "restaurants": venues, "events": events, "beaches": beaches,
@@ -15,8 +15,15 @@ RUNNERS = (hotels.Runner, venues.Runner, rain.Runner, water_quality.Runner)
 log = logging.getLogger("sim")
 
 
+def api(cfg: Config) -> ApiClient:
+    if cfg.client_secret and not cfg.token_url:
+        raise SystemExit("SIM_TOKEN_URL é obrigatório quando SIM_CLIENT_SECRET está definido")
+    auth = ClientCredentials(cfg.token_url, cfg.client_id, cfg.client_secret) if cfg.client_secret else None
+    return ApiClient(cfg.api_url, cfg.concurrency, auth=auth)
+
+
 async def seed(cfg: Config, targets: list[str]) -> int:
-    async with ApiClient(cfg.api_url, cfg.concurrency) as client:
+    async with api(cfg) as client:
         for name in targets:
             log.info("seed %s", name)
             await TARGETS[name].seed(client, cfg)
@@ -27,7 +34,7 @@ async def seed(cfg: Config, targets: list[str]) -> int:
 
 
 async def check(cfg: Config, targets: list[str]) -> int:
-    async with ApiClient(cfg.api_url, cfg.concurrency) as client:
+    async with api(cfg) as client:
         results = [await TARGETS[name].check(client, cfg) for name in targets]
     return 0 if all(results) else 1
 
@@ -37,7 +44,7 @@ async def run(cfg: Config) -> int:
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
-    async with ApiClient(cfg.api_url, cfg.concurrency) as client:
+    async with api(cfg) as client:
         runners = [cls(client, cfg) for cls in RUNNERS]
         for runner in runners:
             await runner.load()

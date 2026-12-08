@@ -1,11 +1,11 @@
-import os
 import uuid
 from datetime import datetime
 
 import httpx
 import pytest
 
-API_URL = os.environ.get("API_URL", "http://api:8000")
+from tests.keycloak import api_client
+
 SUFFIX = uuid.uuid4().hex[:8]
 RID, BID = f"teste-rest-{SUFFIX}", f"teste-bar-{SUFFIX}"
 RESTAURANT = {"id": RID, "name": "Restaurante Teste", "location": [-35.2062, -5.8688], "address": {"addressLocality": "Natal"},
@@ -17,7 +17,7 @@ BAR = {"id": BID, "name": "Bar Teste", "location": [-35.2071, -5.8695], "address
 
 @pytest.fixture(scope="module")
 def api():
-    with httpx.Client(base_url=API_URL, timeout=20) as client:
+    with api_client() as client:
         yield client
 
 

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 
 import httpx
 
@@ -13,10 +14,55 @@ class RequestFailed(Exception):
     pass
 
 
+class ClientCredentials(httpx.Auth):
+    def __init__(self, token_url: str, client_id: str, secret: str, transport: httpx.AsyncBaseTransport | None = None,
+                 pause: float = 5.0):
+        self._url = token_url
+        self._client = (client_id, secret)
+        self._transport = transport
+        self._pause = pause
+        self._lock = asyncio.Lock()
+        self._token = ""
+        self._expires = 0.0
+        self._issued = -pause
+        self._failed = -pause
+
+    async def _fresh(self, stale: str = "") -> str:
+        async with self._lock:
+            now = time.monotonic()
+            if self._token and now < self._expires and (self._token != stale or now - self._issued < self._pause):
+                return self._token
+            if now - self._failed < self._pause:
+                raise RequestFailed("token do Keycloak indisponível")
+            try:
+                async with httpx.AsyncClient(timeout=30, transport=self._transport) as http:
+                    response = await http.post(self._url, data={"grant_type": "client_credentials"}, auth=self._client)
+                if response.status_code != 200:
+                    raise RequestFailed(f"token do Keycloak: {response.status_code}")
+                body = response.json()
+                token, lifetime = body["access_token"], float(body["expires_in"])
+            except (httpx.HTTPError, KeyError, TypeError, ValueError, RequestFailed) as e:
+                self._failed = time.monotonic()
+                raise e if isinstance(e, RequestFailed) else RequestFailed(f"token do Keycloak: {type(e).__name__}") from e
+            self._token, self._issued = token, time.monotonic()
+            self._expires = self._issued + lifetime - 30
+            return token
+
+    async def async_auth_flow(self, request: httpx.Request):
+        token = await self._fresh()
+        request.headers["Authorization"] = f"Bearer {token}"
+        response = yield request
+        if response.status_code == 401:
+            renewed = await self._fresh(stale=token)
+            if renewed != token:
+                request.headers["Authorization"] = f"Bearer {renewed}"
+                yield request
+
+
 class ApiClient:
     def __init__(self, base_url: str, concurrency: int = 8, transport: httpx.AsyncBaseTransport | None = None,
-                 backoff: float = BACKOFF):
-        self._http = httpx.AsyncClient(base_url=base_url, timeout=30, transport=transport)
+                 backoff: float = BACKOFF, auth: httpx.Auth | None = None):
+        self._http = httpx.AsyncClient(base_url=base_url, timeout=30, transport=transport, auth=auth)
         self._limit = asyncio.Semaphore(concurrency)
         self._backoff = backoff
         self.failures = 0

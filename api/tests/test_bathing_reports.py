@@ -6,11 +6,12 @@ import uuid
 import httpx
 import pytest
 
+from tests.keycloak import api_client
+
 from app.config import settings
 from app.convert import urn
 from app.orion import Orion
 
-API_URL = os.environ.get("API_URL", "http://api:8000")
 S = uuid.uuid4().hex[:8]
 STATION = {"id": f"teste-estacao-laudo-{S}", "name": "Estação teste", "location": [-35.2, -5.78]}
 BEACH = {"id": f"teste-praia-laudo-{S}", "name": "Praia teste", "location": [-35.199, -5.779], "refWeatherStation": STATION["id"]}
@@ -22,7 +23,7 @@ REPORT = {"id": f"{BEACH['id']}:laudo-01", "refBeach": BEACH["id"], "refPointOfI
 
 @pytest.fixture(scope="module")
 def api():
-    with httpx.Client(base_url=API_URL, timeout=20) as client:
+    with api_client() as client:
         yield client
 
 

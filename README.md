@@ -113,7 +113,7 @@ Testes da API (unitários, de contrato e de autenticação):
 docker compose --profile test run --rm --build api-tests
 ```
 
-O Keycloak (`http://localhost:8180`) traz o realm `natal` e o usuário de demonstração `demo`, senha `demo`; detalhes em [`docker/README.md`](docker/README.md#keycloak). Por enquanto, o serviço `api` do Compose ainda roda com a autenticação desligada (`AUTH_ENABLED=false`), e o perfil `test` usa um provedor de identidade de teste. O APISIX ainda não está na stack.
+O Keycloak (`http://localhost:8180`) traz o realm `natal` e o usuário de demonstração `demo`, senha `demo`; detalhes em [`docker/README.md`](docker/README.md#keycloak). A API exige token do Keycloak em todas as rotas, exceto `/health`. Os simuladores e o Grafana obtêm tokens próprios por `client_credentials`. O APISIX ainda não está na stack.
 
 ### Rotas da API
 

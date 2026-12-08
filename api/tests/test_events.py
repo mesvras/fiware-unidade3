@@ -1,10 +1,10 @@
-import os
 import uuid
 
 import httpx
 import pytest
 
-API_URL = os.environ.get("API_URL", "http://api:8000")
+from tests.keycloak import api_client
+
 S = uuid.uuid4().hex[:8]
 BAR = {"id": f"teste-bar-ev-{S}", "name": "Bar do Show", "location": [-35.2071, -5.8695], "address": {"addressLocality": "Natal"},
        "capacity": 60, "occupancy": 0}
@@ -26,7 +26,7 @@ IDS = [e["id"] for e in EVENTS]
 
 @pytest.fixture(scope="module")
 def api():
-    with httpx.Client(base_url=API_URL, timeout=20) as client:
+    with api_client() as client:
         yield client
 
 

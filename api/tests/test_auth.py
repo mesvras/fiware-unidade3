@@ -11,6 +11,7 @@ import httpx
 import pytest
 
 from app.config import Settings
+from tests.keycloak import openapi
 
 API_URL = os.environ.get("API_URL", "http://api:8000")
 AUTH_URL = os.environ.get("API_AUTH_URL", "http://api-auth:8000")
@@ -72,7 +73,7 @@ def test_docs_are_closed(api):
 
 
 def test_every_route_denies_without_token(api):
-    spec = httpx.get(f"{API_URL}/openapi.json", timeout=10).json()
+    spec = openapi()
     checked = 0
     for path, operations in spec["paths"].items():
         if path == "/health":

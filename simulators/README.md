@@ -99,28 +99,31 @@ O alvo `water` provisiona um dispositivo por ponto de coleta de cada praia. Publ
 As variáveis podem ficar no `docker/.env` ou no ambiente do shell.
 
 ```
-Variável              Padrão         Efeito
---------------------  -------------  ------------------------------------------------------
-SIM_SEED              natal          semente dos geradores
-SIM_START_DATE        hoje (UTC)     primeiro dia da disponibilidade e dos eventos, AAAA-MM-DD
-SIM_CONCURRENCY       8              requisições simultâneas à API
-SIM_INTERVAL          30             segundos entre ciclos do run
-SIM_HOTELS            12             quantidade de hotéis
-SIM_NIGHTS            60             noites de disponibilidade por tipo de quarto
-SIM_RESTAURANTS       25             quantidade de restaurantes
-SIM_BARS              15             quantidade de bares
-SIM_EVENTS            40             quantidade de eventos
-SIM_EVENT_DAYS        60             dias do período dos eventos (mínimo 7)
-SIM_STATIONS          2              quantidade de estações meteorológicas
-SIM_BEACHES           6              quantidade de praias
-SIM_POINTS_PER_BEACH  2              pontos de coleta por praia
-SIM_REPORTS           3              máximo de laudos; nunca cobre todas as praias
-IOT_AGENT_URL        http://iot-agent:4041  endereço do IoT Agent para provisionamento
-MQTT_HOST            mosquitto      host do broker MQTT
-MQTT_PORT            1883           porta do broker MQTT
-MQTT_USERNAME        (vazio)        usuário do broker; o Compose usa devices
-MQTT_PASSWORD        (vazio)        senha do broker
-API_TENANT           vazio          tenant do IoT Agent, igual ao da API; obrigatório para `rain` e `water`
+Variável              Padrão                 Efeito
+--------------------  ---------------------  ------------------------------------------------------
+SIM_SEED              natal                  semente dos geradores
+SIM_START_DATE        hoje (UTC)             primeiro dia da disponibilidade e dos eventos, AAAA-MM-DD
+SIM_CONCURRENCY       8                      requisições simultâneas à API
+SIM_INTERVAL          30                     segundos entre ciclos do run
+SIM_HOTELS            12                     quantidade de hotéis
+SIM_NIGHTS            60                     noites de disponibilidade por tipo de quarto
+SIM_RESTAURANTS       25                     quantidade de restaurantes
+SIM_BARS              15                     quantidade de bares
+SIM_EVENTS            40                     quantidade de eventos
+SIM_EVENT_DAYS        60                     dias do período dos eventos (mínimo 7)
+SIM_STATIONS          2                      quantidade de estações meteorológicas
+SIM_BEACHES           6                      quantidade de praias
+SIM_POINTS_PER_BEACH  2                      pontos de coleta por praia
+SIM_REPORTS           3                      máximo de laudos; nunca cobre todas as praias
+IOT_AGENT_URL         http://iot-agent:4041  endereço do IoT Agent para provisionamento
+MQTT_HOST             mosquitto              host do broker MQTT
+MQTT_PORT             1883                   porta do broker MQTT
+MQTT_USERNAME         (vazio)                usuário do broker; o Compose usa devices
+MQTT_PASSWORD         (vazio)                senha do broker
+API_TENANT            vazio                  tenant do IoT Agent, igual ao da API; obrigatório para `rain` e `water`
+SIM_TOKEN_URL         vazio                  endpoint de token do Keycloak; no Compose, pela rede interna
+SIM_CLIENT_ID         natal-simulators       client do Keycloak
+SIM_CLIENT_SECRET     vazio                  segredo do client; no Compose, vem de KEYCLOAK_SIMULATORS_SECRET
 ```
 
 ## Comportamento
@@ -129,7 +132,7 @@ API_TENANT           vazio          tenant do IoT Agent, igual ao da API; obriga
 - **Idempotente.** Os cadastros existentes são atualizados ou conferidos ao repetir o `seed`. As medições de chuva e água são eventos MQTT: repetir `seed rain` ou `seed water` republica a série horária.
 - **Ids com prefixo `sim-`.** Os registros ficam no tenant padrão e são permanentes. O prefixo separa esses registros dos registros dos testes (`teste-`, `smoke-`).
 - **Novas tentativas.** O cliente repete a requisição em caso de resposta 503 ou falha de rede, até 5 vezes.
-- **Sem token.** Os simuladores ainda não enviam token. A API do Compose roda com a autenticação desligada (`AUTH_ENABLED=false`).
+- **Token do Keycloak.** Os simuladores obtêm um token pelo client `natal-simulators` (`client_credentials`), com o papel `fonte-dados` e o dono `dev-owner`. O token fica em cache e é renovado 30 s antes de expirar, ou uma vez quando a API responde 401. Depois de uma falha ao obter o token, as requisições seguintes falham por 5 s sem chamar o Keycloak. Sem `SIM_CLIENT_SECRET`, as requisições saem sem token.
 
 ## Ressalvas
 

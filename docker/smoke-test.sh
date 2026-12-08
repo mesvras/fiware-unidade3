@@ -13,7 +13,16 @@ fail() { echo "  FALHA $1${2:+: $2}"; FAILS=$((FAILS + 1)); }
 expect() { if [ "$2" = "$3" ]; then ok "$1"; else fail "$1" "esperado $3, obtido $2"; fi; }
 
 orion() { docker compose exec -T orion curl -sS -m 20 -H "NGSILD-Tenant: $TENANT" "$@"; }
-api() { local method=$1 path=$2; shift 2; docker compose exec -T orion curl -sS -m 20 -X "$method" -H 'Content-Type: application/json' "$@" "http://api:8000$path" < /dev/null; }
+TOKEN="" TOKEN_AT=-1000
+token() {
+  if [ $((SECONDS - TOKEN_AT)) -ge 240 ]; then
+    local secret; secret=$(docker compose exec -T keycloak printenv KEYCLOAK_SIMULATORS_SECRET < /dev/null)
+    TOKEN=$(docker compose exec -T orion curl -sS -m 20 -u "natal-simulators:$secret" -d grant_type=client_credentials \
+      http://keycloak:8080/realms/natal/protocol/openid-connect/token < /dev/null | json 'd["access_token"]')
+    TOKEN_AT=$SECONDS
+  fi
+}
+api() { local method=$1 path=$2; shift 2; token; docker compose exec -T orion curl -sS -m 20 -X "$method" -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" "$@" "http://api:8000$path" < /dev/null; }
 status() { api "$@" -o /dev/null -w '%{http_code}'; }
 ql() { docker compose exec -T quantumleap curl -sS -m 20 -H "Fiware-Service: $TENANT" "$@"; }
 sql() { docker compose exec -T crate curl -sS -m 20 -X POST http://localhost:4200/_sql -H 'Content-Type: application/json' -d "{\"stmt\":\"$1\"}"; }
@@ -38,6 +47,7 @@ cleanup() {
     ids=$(orion -G http://localhost:1026/ngsi-ld/v1/entities -H "$LINK" --data-urlencode "type=$type" --data-urlencode limit=1000 | json 'json.dumps([e["id"] for e in d])' 2>/dev/null)
     [ -n "$ids" ] && [ "$ids" != "[]" ] && orion -X POST http://localhost:1026/ngsi-ld/v1/entityOperations/delete -H 'Content-Type: application/json' -d "$ids" -o /dev/null
   done
+  token
   for path in /v1/events/smoke-show /v1/restaurants/smoke-rest /v1/bars/smoke-bar \
               /v1/hotels/smoke-hotel/availability/std/2026-12-20 /v1/hotels/smoke-hotel/room-types/std /v1/hotels/smoke-hotel; do
     api DELETE "$path" -o /dev/null 2>/dev/null
@@ -116,6 +126,7 @@ types=$(sql "select data_type from information_schema.columns where table_schema
 expect "chuva, turbidez e salinidade em DOUBLE" "$types" "['double precision', 'double precision', 'double precision']"
 
 echo "== API da plataforma"
+token
 expect "hotel criado pela API" "$(status POST /v1/hotels -d '{"id":"smoke-hotel","name":"Hotel Smoke","location":[-35.205,-5.87],"address":{"addressLocality":"Natal"}}')" "201"
 expect "tipo de quarto criado" "$(status POST /v1/hotels/smoke-hotel/room-types -d '{"id":"std","name":"Std","maxAdults":2,"maxChildren":1,"totalUnits":3}')" "201"
 expect "disponibilidade criada" "$(status POST /v1/hotels/smoke-hotel/availability -d '{"roomType":"std","stayDate":"2026-12-20","availableUnits":2,"pricePerNight":{"value":250.0,"currency":"BRL"}}')" "201"

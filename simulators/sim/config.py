@@ -33,6 +33,9 @@ class Config:
     mqtt_username: str = ""
     mqtt_password: str = ""
     tenant: str = ""
+    token_url: str = ""
+    client_id: str = "natal-simulators"
+    client_secret: str = ""
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -59,4 +62,7 @@ class Config:
             mqtt_username=os.environ.get("MQTT_USERNAME", ""),
             mqtt_password=os.environ.get("MQTT_PASSWORD", ""),
             tenant=os.environ.get("API_TENANT", ""),
+            token_url=os.environ.get("SIM_TOKEN_URL", ""),
+            client_id=os.environ.get("SIM_CLIENT_ID", "natal-simulators"),
+            client_secret=os.environ.get("SIM_CLIENT_SECRET", ""),
         )

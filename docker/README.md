@@ -26,7 +26,7 @@ O filtro **Área** vem de `pkg/areas.json`, compartilhado com os simuladores. Um
 
 A ocupação hoteleira é **estimada** como `totalUnits - availableUnits`; tipos de quarto sem disponibilidade para uma noite não entram no cálculo daquela noite. Restaurantes mostram capacidade, ocupação e disponibilidade correntes. A agenda exclui cancelamentos e restrições de banho. No Geomap, a última observação é `collectionDate` do laudo vencedor ou `dateObserved` da medição de água usada na estimativa; fica vazia quando não há fonte válida. A resposta pública de `/v1/bathing-status` não foi alterada.
 
-As consultas tabulares internas ficam em `/internal/government/{areas,hotels,restaurants,events,bathing}`. Elas seguem a autenticação global da API; no Compose atual, `AUTH_ENABLED=false`. O Grafana consulta essas rotas somente pela rede interna.
+As consultas tabulares internas ficam em `/internal/government/{areas,hotels,restaurants,events,bathing}`. Elas exigem token com papel `gestor-governo` ou `analista-governo`. O Grafana consulta essas rotas somente pela rede interna, com o token do client `natal-grafana`, que o plugin Infinity obtém e renova no Keycloak (`client_credentials`).
 
 ## Keycloak
 
@@ -107,11 +107,11 @@ JWKS_CACHE_SECONDS        300        validade do cache do JWKS
 JWKS_MIN_REFRESH_SECONDS  30         intervalo mínimo entre buscas por kid novo
 ```
 
-Com `AUTH_ENABLED=true`, a API não inicia se faltar emissor, audiência ou JWKS, ou se houver algoritmo inseguro. O serviço `api` do Compose usa `AUTH_ENABLED=false` até o Keycloak existir.
+Com `AUTH_ENABLED=true`, a API não inicia se faltar emissor, audiência ou JWKS, ou se houver algoritmo inseguro. O serviço `api` do Compose usa o Keycloak: `OIDC_ISSUER=http://localhost:${KEYCLOAK_PORT}/realms/natal`, `OIDC_AUDIENCE=natal-api` e o JWKS pela rede interna (`http://keycloak:8080/realms/natal/protocol/openid-connect/certs`). Sem token válido, toda rota responde 401, exceto `/health`, e `/docs` e `/openapi.json` ficam fechados.
 
 ### Testes
 
-Os testes rodam em um container na mesma rede, no perfil `test`. O perfil também sobe `test-idp`, que gera chaves RSA em memória, publica o JWKS e emite tokens, e `api-auth`, uma segunda instância da API com a autenticação ligada:
+Os testes rodam em um container na mesma rede, no perfil `test`. Os testes de contrato chamam o serviço `api` com um token do Keycloak obtido pelo client `natal-simulators`. O perfil também sobe `test-idp`, que gera chaves RSA em memória, publica o JWKS e emite tokens, e `api-auth`, uma segunda instância da API ligada a ele, usada nos testes de ataque ao JWT e da matriz de papéis:
 
 ```bash
 docker compose --profile test run --rm --build api-tests

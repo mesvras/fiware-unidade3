@@ -1,10 +1,10 @@
-import os
 import uuid
 
 import httpx
 import pytest
 
-API_URL = os.environ.get("API_URL", "http://api:8000")
+from tests.keycloak import api_client
+
 HID = f"teste-{uuid.uuid4().hex[:8]}"
 HOTEL = {"id": HID, "name": "Hotel Teste", "location": [-35.205, -5.87], "address": {"addressLocality": "Natal"},
          "category": "hotel", "starRating": 4, "checkInTime": "14:00", "dataOwner": "intruso"}
@@ -21,7 +21,7 @@ NIGHTS = [
 
 @pytest.fixture(scope="module")
 def api():
-    with httpx.Client(base_url=API_URL, timeout=20) as client:
+    with api_client() as client:
         yield client
 
 

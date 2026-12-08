@@ -1,10 +1,10 @@
-import os
 import uuid
 
 import httpx
 import pytest
 
-API_URL = os.environ.get("API_URL", "http://api:8000")
+from tests.keycloak import api_client
+
 S = uuid.uuid4().hex[:8]
 STATION = {"id": f"teste-estacao-{S}", "name": "Estação Teste", "location": [-35.2000, -5.7800]}
 BEACH = {"id": f"teste-praia-{S}", "name": "Praia Teste", "location": [-35.1990, -5.7790], "refWeatherStation": STATION["id"],
@@ -19,7 +19,7 @@ EVENT = {"id": f"teste-evento-pr-{S}", "name": "Mutirão na praia", "startDate":
 
 @pytest.fixture(scope="module")
 def api():
-    with httpx.Client(base_url=API_URL, timeout=20) as client:
+    with api_client() as client:
         yield client
 
 

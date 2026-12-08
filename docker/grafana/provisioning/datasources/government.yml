@@ -10,3 +10,11 @@ datasources:
       url: http://api:8000
       allowedHosts:
         - http://api:8000
+      auth_method: oauth2
+      oauth2:
+        oauth2_type: client_credentials
+        client_id: natal-grafana
+        token_url: http://keycloak:8080/realms/natal/protocol/openid-connect/token
+        scopes: []
+    secureJsonData:
+      oauth2ClientSecret: $KEYCLOAK_GRAFANA_SECRET

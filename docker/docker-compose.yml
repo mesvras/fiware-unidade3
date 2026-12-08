@@ -174,12 +174,17 @@ services:
         condition: service_healthy
       context:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
     environment:
       ORION_URL: http://orion:1026
       QUANTUMLEAP_URL: http://quantumleap:8668
       CONTEXT_URL: http://context/natal-context.jsonld
       NGSILD_TENANT: ${API_TENANT:-}
-      AUTH_ENABLED: "false"
+      AUTH_ENABLED: "true"
+      OIDC_ISSUER: http://localhost:${KEYCLOAK_PORT:-8180}/realms/natal
+      OIDC_AUDIENCE: natal-api
+      OIDC_JWKS_URL: http://keycloak:8080/realms/natal/protocol/openid-connect/certs
       ANALYSIS_LLM_URL: ${ANALYSIS_LLM_URL:-}
       ANALYSIS_LLM_KEY: ${ANALYSIS_LLM_KEY:-}
       ANALYSIS_LLM_MODEL: ${ANALYSIS_LLM_MODEL:-}
@@ -217,6 +222,7 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORT:-3000}/
       GF_PATHS_PLUGINS: /opt/grafana-plugins
+      KEYCLOAK_GRAFANA_SECRET: ${KEYCLOAK_GRAFANA_SECRET:-natal-grafana-dev}
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -288,12 +294,17 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
       iot-agent:
         condition: service_healthy
       observation-subscriptions:
         condition: service_healthy
     environment:
       API_URL: http://api:8000
+      SIM_TOKEN_URL: http://keycloak:8080/realms/natal/protocol/openid-connect/token
+      SIM_CLIENT_ID: natal-simulators
+      SIM_CLIENT_SECRET: ${KEYCLOAK_SIMULATORS_SECRET:-natal-simulators-dev}
       IOT_AGENT_URL: http://iot-agent:4041
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883
