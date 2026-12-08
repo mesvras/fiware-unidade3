@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
-from . import errors
+from . import errors, web
 from .auth import GOVERNMENT, MACHINE, ROLES, Verifier, authenticate, restricted, writer
 from .analysis_runtime import AnalysisRuntime
 from .config import settings
@@ -64,6 +64,7 @@ app.state.itinerary_runtime = AnalysisRuntime(settings.itinerary_requests_per_mi
                                               settings.itinerary_provider_calls_per_minute)
 app.state.itinerary_quota = itineraries.UserQuota(settings.itinerary_user_messages_per_hour)
 errors.register(app)
+web.mount(app)
 for router, checks in ROUTES:
     app.include_router(router, dependencies=[Depends(authenticate), Depends(restricted(*ROLES)), *map(Depends, checks)])
 

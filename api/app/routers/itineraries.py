@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 from collections import deque
 from threading import Lock
@@ -20,6 +21,7 @@ from ..quantumleap import QuantumLeap
 router = APIRouter(prefix="/v1/itineraries", tags=["Roteiros"])
 ALLOWED = frozenset(ROLES) - {MACHINE}
 MAX_MESSAGES = 10
+log = logging.getLogger("app.itineraries")
 
 
 class Message(BaseModel):
@@ -74,8 +76,7 @@ async def chat(body: ChatBody, request: Request, orion: Orion = Depends(get_orio
     try:
         quota.take(principal.subject)
         async with runtime.slot():
-            today = itinerary.local_now().date()
-            plan = await itinerary.understand(settings, messages, today, before_attempt=runtime.provider_attempt)
+            plan = await itinerary.understand(settings, messages, itinerary.local_now(), before_attempt=runtime.provider_attempt)
             outcome = "context_error"
             data = await itinerary.context(orion, quantumleap, plan)
             outcome = "internal_error"
@@ -90,6 +91,7 @@ async def chat(body: ChatBody, request: Request, orion: Orion = Depends(get_orio
     except ApiError as exc:
         if outcome != "context_error":
             outcome = "provider_unavailable" if exc.status == 503 else "invalid_response"
+        log.warning("mensagem não respondida (%s): %s", outcome, exc)
         raise
     except asyncio.CancelledError:
         outcome = "cancelled"

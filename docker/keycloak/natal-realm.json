@@ -3,6 +3,10 @@
   "displayName": "Plataforma de turismo e cultura de Natal",
   "enabled": true,
   "sslRequired": "external",
+  "loginTheme": "natal",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
   "loginWithEmailAllowed": true,
@@ -78,7 +82,8 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:3000/*",
-        "http://localhost:5173/*"
+        "http://localhost:5173/*",
+        "http://localhost:${APISIX_PORT}/app/*"
       ],
       "webOrigins": [
         "+"
@@ -375,6 +380,18 @@
             ]
           },
           {
+            "name": "roteiros",
+            "uris": [
+              "/v1/itineraries/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "POST"
+              }
+            ]
+          },
+          {
             "name": "analise",
             "uris": [
               "/v1/analysis",
@@ -552,6 +569,17 @@
               "resources": "[\"laudos\"]",
               "scopes": "[\"POST\", \"PUT\", \"PATCH\", \"DELETE\"]",
               "applyPolicies": "[\"papel-gestor-governo\", \"papel-fonte-dados\"]"
+            }
+          },
+          {
+            "name": "conversa-roteiros",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"roteiros\"]",
+              "scopes": "[\"POST\"]",
+              "applyPolicies": "[\"qualquer-papel\"]"
             }
           },
           {

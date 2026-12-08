@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente de roteiros de Natal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&amp;display=swap">
+<link rel="icon" href="selo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="selo.svg" alt="" width="48" height="48">
+    <div>
+      <h1>Assistente de roteiros</h1>
+      <p>Eventos, praias e restaurantes de Natal</p>
+    </div>
+  </div>
+  <div class="actions">
+    <button type="button" id="nova" class="outline">Nova conversa</button>
+    <button type="button" id="sair" class="outline">Sair</button>
+  </div>
+</header>
+
+<main id="historico" aria-label="Histórico da conversa" aria-live="polite">
+  <div id="mensagens" class="column"></div>
+</main>
+
+<footer>
+  <form id="formulario" class="column">
+    <label for="mensagem" class="sr-only">Mensagem para o assistente</label>
+    <input id="mensagem" type="text" autocomplete="off" maxlength="1000" placeholder="Pergunte sobre praias, eventos ou onde comer…">
+    <button type="submit" id="enviar" aria-label="Enviar mensagem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+    </button>
+  </form>
+  <p class="note">As respostas usam os dados publicados na plataforma. Confirme horários antes de sair.</p>
+</footer>
+
+<script src="auth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

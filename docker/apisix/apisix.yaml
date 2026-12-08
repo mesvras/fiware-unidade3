@@ -40,6 +40,10 @@ routes:
         http_method_as_scope: true
         policy_enforcement_mode: ENFORCING
         timeout: 5000
+  - id: web
+    uris: [/app, /app/*]
+    methods: [GET, HEAD]
+    upstream_id: api
   - id: keycloak
     uris: [/realms/natal/*, /resources/*]
     upstream_id: keycloak

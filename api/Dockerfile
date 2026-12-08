@@ -10,6 +10,7 @@ COPY api/requirements.txt api/requirements.txt
 RUN pip install -r api/requirements.txt
 COPY pkg/ pkg/
 COPY api/app/ api/app/
+COPY web/ web/
 RUN useradd --system --uid 10001 app
 WORKDIR /srv/api
 

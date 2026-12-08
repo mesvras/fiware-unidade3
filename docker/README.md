@@ -44,7 +44,8 @@ O realm define:
 Client            Tipo                                   Uso
 ----------------  -------------------------------------  -----------------------------------------
 natal-web         público, código de autorização e PKCE  aplicações web; redirecionamento para
-                  (S256)                                 localhost:3000 e localhost:5173
+                  (S256)                                 localhost:3000, localhost:5173 e a página
+                                                         /app/ do gateway
 natal-simulators  confidencial, client_credentials       simuladores; papel fonte-dados e
                                                          owner_id dev-owner
 natal-grafana     confidencial, client_credentials       Grafana; papel analista-governo

@@ -13,6 +13,7 @@ from .routers import availability, bathing_status, events
 LOCAL = timezone(timedelta(hours=-3))
 MAX_DAYS = 7
 HORIZON_DAYS = 365
+LATE_HOUR = 20
 NOW_HOURS = 6
 LIMITS = {"hotel": 8, "restaurant": 15, "bar": 10, "event": 25, "beach": 12}
 TEXT_LIMIT = 160
@@ -52,7 +53,8 @@ ANSWER = (
     "(UTC-3), formato HH:MM. Retorne apenas JSON com: reply (texto), evidenceIds (lista), itinerary (null, ou, "
     "quando intent for itinerary, objeto com title, days: lista de objetos com date AAAA-MM-DD e items: lista de "
     "objetos com time, title, description e evidenceIds, e lodging: null ou objeto com text e evidenceIds) e "
-    "caveats (lista de textos)."
+    "caveats (lista de textos). Quando houver itinerary, reply é só uma apresentação de até três frases, sem repetir "
+    "os dias. Nunca agende nada antes do horário atual informado em request.now. Escreva datas como 08/12."
 )
 
 
@@ -107,7 +109,7 @@ def choice(raw, allowed) -> str | None:
     return raw if isinstance(raw, str) and raw in allowed else None
 
 
-def normalize(raw, today: date) -> Plan:
+def normalize(raw, today: date, late: bool = False) -> Plan:
     if not isinstance(raw, dict):
         raise ApiError(502, "provedor retornou formato inválido")
     intent = choice(raw.get("intent"), INTENTS) or "other"
@@ -129,6 +131,8 @@ def normalize(raw, today: date) -> Plan:
     first = first or today
     last = last if last and last >= first else first
     last = min(last, first + timedelta(days=MAX_DAYS - 1))
+    if late and intent == "itinerary" and first == today:
+        first, last = first + timedelta(days=1), last + timedelta(days=1)
     plan.mode, plan.startDate, plan.endDate = "plan", first.isoformat(), last.isoformat()
     return plan
 
@@ -310,7 +314,7 @@ def check(answer, context_data: dict, with_itinerary: bool = True) -> dict:
                 if (not isinstance(item, dict) or not text(item.get("title"), 160)
                         or not text(item.get("description"), 600) or not text(item.get("time"), 20)):
                     raise ApiError(502, "provedor retornou formato inválido")
-                if not cited(item.get("evidenceIds")):
+                if not cited(item.get("evidenceIds"), required=False):
                     raise ApiError(502, "provedor retornou evidência inválida")
         lodging = itinerary.get("lodging")
         if lodging is not None and (not isinstance(lodging, dict) or not text(lodging.get("text"), 600)
@@ -318,8 +322,9 @@ def check(answer, context_data: dict, with_itinerary: bool = True) -> dict:
             raise ApiError(502, "provedor retornou evidência inválida")
         itinerary = {
             "title": itinerary["title"],
-            "days": [{"date": d["date"], "items": [{k: i[k] for k in ("time", "title", "description", "evidenceIds")}
-                                                   for i in d["items"][:12]]} for d in itinerary["days"]],
+            "days": [{"date": d["date"], "items": items} for d in itinerary["days"]
+                     if (items := [{k: i[k] for k in ("time", "title", "description", "evidenceIds")}
+                                   for i in d["items"] if i["evidenceIds"]][:12])],
             "lodging": lodging and {"text": lodging["text"], "evidenceIds": lodging["evidenceIds"]},
         }
     caveats = answer.get("caveats", [])
@@ -337,12 +342,13 @@ def check(answer, context_data: dict, with_itinerary: bool = True) -> dict:
     }
 
 
-async def understand(cfg, messages: list[dict], today: date, transport=None, before_attempt=None) -> Plan:
+async def understand(cfg, messages: list[dict], now: datetime, transport=None, before_attempt=None) -> Plan:
+    today = now.date()
     raw = await chat_json(cfg, EXTRACT, {"today": today.isoformat(), "weekday": today.strftime("%A"),
                                          "areas": AREA_KEYS, "interests": INTERESTS, "messages": messages},
                           300, label="roteiros", unavailable="assistente temporariamente indisponível",
                           transport=transport, before_attempt=before_attempt)
-    return normalize(raw, today)
+    return normalize(raw, today, late=now.hour >= LATE_HOUR)
 
 
 async def answer(cfg, messages: list[dict], context_data: dict, max_tokens: int,

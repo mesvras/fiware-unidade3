@@ -110,8 +110,8 @@ def test_check_rejects_invented_evidence_and_keeps_only_cited_sources():
     assert bad.value.status == 502
     day = {"date": "2026-12-18", "items": [{"time": "19:00", "title": "Jantar", "description": "No Maré",
                                             "evidenceIds": []}]}
-    with pytest.raises(ApiError):
-        itinerary.check(answer_payload(itinerary={"title": "Dia", "days": [day], "lodging": None}), data)
+    uncited = itinerary.check(answer_payload(itinerary={"title": "Dia", "days": [day], "lodging": None}), data)
+    assert uncited["itinerary"]["days"] == []
     day["items"][0]["evidenceIds"] = ["restaurant:mare"]
     ok = itinerary.check(answer_payload(itinerary={"title": "Dia", "days": [day], "lodging": None}), data)
     assert ok["itinerary"]["days"][0]["items"][0]["title"] == "Jantar"
@@ -202,6 +202,13 @@ def test_normalize_handles_far_and_partly_past_dates():
     odd = itinerary.normalize({"intent": ["x"], "area": {"a": 1}, "budget": 5, "interests": [["beach"], "food"]}, TODAY)
     assert (odd.intent, odd.area, odd.budget, odd.interests) == ("other", None, None, ["food"])
     assert itinerary.normalize({"interests": 5}, TODAY).interests == []
+
+
+def test_itinerary_asked_at_night_starts_tomorrow():
+    raw = {"intent": "itinerary", "startDate": "2026-12-18", "endDate": "2026-12-20"}
+    late = itinerary.normalize(raw, TODAY, late=True)
+    assert (late.startDate, late.endDate) == ("2026-12-19", "2026-12-21")
+    assert itinerary.normalize(raw, TODAY).startDate == "2026-12-18"
 
 
 def test_check_ignores_itinerary_outside_itinerary_requests():

@@ -1,0 +1,28 @@
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap");
+
+:root {
+  --pf-v5-global--primary-color--100: #0B5C7A;
+  --pf-v5-global--primary-color--200: #083F54;
+  --pf-v5-global--link--Color: #0B5C7A;
+  --pf-v5-global--link--Color--hover: #083F54;
+  --pf-v5-global--FontFamily--text: Nunito, system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: Nunito, system-ui, sans-serif;
+}
+
+body, .login-pf body, .pf-v5-c-login { background: #F1F8FA !important; color: #12394A; font-family: Nunito, system-ui, sans-serif; }
+.pf-v5-c-login__container { display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 440px; }
+.pf-v5-c-login__header { width: 100%; text-align: center; }
+.pf-v5-c-login__header::before { content: ""; display: block; width: 180px; height: 180px; margin: 0 auto 16px; background: url("../img/selo.svg") center / contain no-repeat; }
+#kc-header-wrapper { display: none; }
+.pf-v5-c-login__main { width: 100%; margin: 0; background: transparent; box-shadow: none; }
+.pf-v5-c-login__main-header { border: 0; justify-items: center; }
+#kc-page-title { font-size: 28px; font-weight: 800; text-align: center; color: #12394A; }
+.pf-v5-c-form-control { border: 2px solid #6B8996; border-radius: 12px; background: #FFF; overflow: hidden; }
+.pf-v5-c-form-control::before, .pf-v5-c-form-control::after { border: 0 !important; }
+.pf-v5-c-form-control > input { min-height: 44px; font-size: 16px; }
+.pf-v5-c-button.pf-m-primary { min-height: 50px; border-radius: 12px; background: #0B5C7A; font-size: 17px; font-weight: 800; }
+.pf-v5-c-button.pf-m-primary:hover { background: #083F54; }
+.pf-v5-c-button.pf-m-control { border: 2px solid #6B8996; border-radius: 12px; background: #FFF; color: #12394A; }
+.pf-v5-c-button.pf-m-control::after { border: 0; }
+.pf-v5-c-input-group { gap: 8px; }
+input:focus-visible, button:focus-visible { outline: 3px solid #F2A93B; outline-offset: 2px; }

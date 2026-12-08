@@ -194,6 +194,11 @@ services:
       ANALYSIS_MAX_INFLIGHT: ${ANALYSIS_MAX_INFLIGHT:-2}
       ANALYSIS_WATER_CADENCE_MINUTES: ${ANALYSIS_WATER_CADENCE_MINUTES:-60}
       ANALYSIS_WEATHER_CADENCE_MINUTES: ${ANALYSIS_WEATHER_CADENCE_MINUTES:-60}
+      ITINERARY_LLM_MAX_TOKENS: ${ITINERARY_LLM_MAX_TOKENS:-1500}
+      ITINERARY_REQUESTS_PER_MINUTE: ${ITINERARY_REQUESTS_PER_MINUTE:-20}
+      ITINERARY_PROVIDER_CALLS_PER_MINUTE: ${ITINERARY_PROVIDER_CALLS_PER_MINUTE:-40}
+      ITINERARY_MAX_INFLIGHT: ${ITINERARY_MAX_INFLIGHT:-2}
+      ITINERARY_USER_MESSAGES_PER_HOUR: ${ITINERARY_USER_MESSAGES_PER_HOUR:-20}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
       interval: 10s
@@ -274,8 +279,10 @@ services:
       KEYCLOAK_SIMULATORS_SECRET: ${KEYCLOAK_SIMULATORS_SECRET:-natal-simulators-dev}
       KEYCLOAK_GRAFANA_SECRET: ${KEYCLOAK_GRAFANA_SECRET:-natal-grafana-dev}
       KEYCLOAK_API_SECRET: ${KEYCLOAK_API_SECRET:-natal-api-dev}
+      APISIX_PORT: ${APISIX_PORT:-9080}
     volumes:
       - ./keycloak/natal-realm.json:/opt/keycloak/data/import/natal-realm.json:ro
+      - ./keycloak/themes/natal:/opt/keycloak/themes/natal:ro
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r line <&3 && [[ $$line == *' 200 '* ]]"]
       interval: 10s
