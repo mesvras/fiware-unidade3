@@ -273,6 +273,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KEYCLOAK_SIMULATORS_SECRET: ${KEYCLOAK_SIMULATORS_SECRET:-natal-simulators-dev}
       KEYCLOAK_GRAFANA_SECRET: ${KEYCLOAK_GRAFANA_SECRET:-natal-grafana-dev}
+      KEYCLOAK_API_SECRET: ${KEYCLOAK_API_SECRET:-natal-api-dev}
     volumes:
       - ./keycloak/natal-realm.json:/opt/keycloak/data/import/natal-realm.json:ro
     healthcheck:
@@ -293,6 +294,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+    environment:
+      KEYCLOAK_API_SECRET: ${KEYCLOAK_API_SECRET:-natal-api-dev}
     volumes:
       - ./apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
       - ./apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro

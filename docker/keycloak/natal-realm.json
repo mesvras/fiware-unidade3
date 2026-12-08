@@ -197,6 +197,376 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "natal-api",
+      "name": "API da plataforma (servidor de recursos)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_API_SECRET}",
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": true,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "UNANIMOUS",
+        "resources": [
+          {
+            "name": "hoteis",
+            "uris": [
+              "/v1/hotels",
+              "/v1/hotels/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "GET"
+              },
+              {
+                "name": "POST"
+              },
+              {
+                "name": "PUT"
+              },
+              {
+                "name": "PATCH"
+              },
+              {
+                "name": "DELETE"
+              }
+            ]
+          },
+          {
+            "name": "restaurantes-e-bares",
+            "uris": [
+              "/v1/restaurants",
+              "/v1/restaurants/*",
+              "/v1/bars",
+              "/v1/bars/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "GET"
+              },
+              {
+                "name": "POST"
+              },
+              {
+                "name": "PUT"
+              },
+              {
+                "name": "PATCH"
+              },
+              {
+                "name": "DELETE"
+              }
+            ]
+          },
+          {
+            "name": "eventos",
+            "uris": [
+              "/v1/events",
+              "/v1/events/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "GET"
+              },
+              {
+                "name": "POST"
+              },
+              {
+                "name": "PUT"
+              },
+              {
+                "name": "PATCH"
+              },
+              {
+                "name": "DELETE"
+              }
+            ]
+          },
+          {
+            "name": "praias-e-estacoes",
+            "uris": [
+              "/v1/beaches",
+              "/v1/beaches/*",
+              "/v1/sampling-points",
+              "/v1/sampling-points/*",
+              "/v1/weather-stations",
+              "/v1/weather-stations/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "GET"
+              },
+              {
+                "name": "POST"
+              },
+              {
+                "name": "PUT"
+              },
+              {
+                "name": "PATCH"
+              },
+              {
+                "name": "DELETE"
+              }
+            ]
+          },
+          {
+            "name": "laudos",
+            "uris": [
+              "/v1/bathing-reports",
+              "/v1/bathing-reports/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "GET"
+              },
+              {
+                "name": "POST"
+              },
+              {
+                "name": "PUT"
+              },
+              {
+                "name": "PATCH"
+              },
+              {
+                "name": "DELETE"
+              }
+            ]
+          },
+          {
+            "name": "consultas",
+            "uris": [
+              "/v1/availability",
+              "/v1/availability/*",
+              "/v1/bathing-status",
+              "/v1/bathing-status/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "GET"
+              },
+              {
+                "name": "POST"
+              },
+              {
+                "name": "PUT"
+              },
+              {
+                "name": "PATCH"
+              },
+              {
+                "name": "DELETE"
+              }
+            ]
+          },
+          {
+            "name": "analise",
+            "uris": [
+              "/v1/analysis",
+              "/v1/analysis/*"
+            ],
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "GET"
+              },
+              {
+                "name": "POST"
+              },
+              {
+                "name": "PUT"
+              },
+              {
+                "name": "PATCH"
+              },
+              {
+                "name": "DELETE"
+              }
+            ]
+          }
+        ],
+        "scopes": [
+          {
+            "name": "GET"
+          },
+          {
+            "name": "POST"
+          },
+          {
+            "name": "PUT"
+          },
+          {
+            "name": "PATCH"
+          },
+          {
+            "name": "DELETE"
+          }
+        ],
+        "policies": [
+          {
+            "name": "qualquer-papel",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"turista\", \"required\": false}, {\"id\": \"hotelaria\", \"required\": false}, {\"id\": \"bares-restaurantes\", \"required\": false}, {\"id\": \"produtor-cultural\", \"required\": false}, {\"id\": \"gestor-governo\", \"required\": false}, {\"id\": \"analista-governo\", \"required\": false}, {\"id\": \"fonte-dados\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "governo",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"gestor-governo\", \"required\": false}, {\"id\": \"analista-governo\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "papel-hotelaria",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"hotelaria\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "papel-bares-restaurantes",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"bares-restaurantes\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "papel-produtor-cultural",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"produtor-cultural\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "papel-gestor-governo",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"gestor-governo\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "papel-fonte-dados",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"fonte-dados\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "leitura",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"hoteis\", \"restaurantes-e-bares\", \"eventos\", \"praias-e-estacoes\", \"laudos\", \"consultas\"]",
+              "scopes": "[\"GET\"]",
+              "applyPolicies": "[\"qualquer-papel\"]"
+            }
+          },
+          {
+            "name": "escrita-hoteis",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"hoteis\"]",
+              "scopes": "[\"POST\", \"PUT\", \"PATCH\", \"DELETE\"]",
+              "applyPolicies": "[\"papel-hotelaria\", \"papel-fonte-dados\"]"
+            }
+          },
+          {
+            "name": "escrita-restaurantes-e-bares",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"restaurantes-e-bares\"]",
+              "scopes": "[\"POST\", \"PUT\", \"PATCH\", \"DELETE\"]",
+              "applyPolicies": "[\"papel-bares-restaurantes\", \"papel-fonte-dados\"]"
+            }
+          },
+          {
+            "name": "escrita-eventos",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"eventos\"]",
+              "scopes": "[\"POST\", \"PUT\", \"PATCH\", \"DELETE\"]",
+              "applyPolicies": "[\"papel-produtor-cultural\", \"papel-fonte-dados\"]"
+            }
+          },
+          {
+            "name": "escrita-praias-e-estacoes",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"praias-e-estacoes\"]",
+              "scopes": "[\"POST\", \"PUT\", \"PATCH\", \"DELETE\"]",
+              "applyPolicies": "[\"papel-gestor-governo\", \"papel-fonte-dados\"]"
+            }
+          },
+          {
+            "name": "escrita-laudos",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"laudos\"]",
+              "scopes": "[\"POST\", \"PUT\", \"PATCH\", \"DELETE\"]",
+              "applyPolicies": "[\"papel-gestor-governo\", \"papel-fonte-dados\"]"
+            }
+          },
+          {
+            "name": "analise-historica",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"analise\"]",
+              "scopes": "[\"GET\", \"POST\"]",
+              "applyPolicies": "[\"governo\"]"
+            }
+          }
+        ]
+      }
     }
   ],
   "users": [

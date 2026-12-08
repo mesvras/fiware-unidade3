@@ -17,6 +17,29 @@ routes:
   - id: api
     uri: /v1/*
     upstream_id: api
+    plugins:
+      openid-connect:
+        discovery: http://keycloak:8080/realms/natal/.well-known/openid-configuration
+        client_id: natal-api
+        client_secret: ${{KEYCLOAK_API_SECRET}}
+        bearer_only: true
+        use_jwks: true
+        realm: natal
+        claim_validator:
+          audience:
+            required: true
+            claim: aud
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+      authz-keycloak:
+        discovery: http://keycloak:8080/realms/natal/.well-known/uma2-configuration
+        client_id: natal-api
+        client_secret: ${{KEYCLOAK_API_SECRET}}
+        lazy_load_paths: true
+        http_method_as_scope: true
+        policy_enforcement_mode: ENFORCING
+        timeout: 5000
   - id: keycloak
     uris: [/realms/natal/*, /resources/*]
     upstream_id: keycloak

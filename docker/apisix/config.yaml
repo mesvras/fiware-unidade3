@@ -10,3 +10,5 @@ apisix:
 nginx_config:
   error_log_level: warn
   worker_processes: 2
+  envs:
+    - KEYCLOAK_API_SECRET
