@@ -115,7 +115,8 @@ expect "busca por período e grupo" "$offers" "[250.0]"
 expect "bar criado" "$(status POST /v1/bars -d '{"id":"smoke-bar","name":"Bar Smoke","location":[-35.2071,-5.8695],"address":{"addressLocality":"Natal"},"capacity":40,"occupancy":35}')" "201"
 expect "restaurante criado" "$(status POST /v1/restaurants -d '{"id":"smoke-rest","name":"Rest Smoke","location":[-35.2062,-5.8688],"address":{"addressLocality":"Natal"},"capacity":80,"occupancy":10}')" "201"
 expect "evento no bar criado" "$(status POST /v1/events -d '{"id":"smoke-show","name":"Show Smoke","startDate":"2026-12-20T22:00:00Z","endDate":"2026-12-21T00:30:00Z","location":[-35.2071,-5.8695],"address":{"addressLocality":"Natal"},"category":["spectacle"],"eventScale":"small","eventStatus":["scheduled"],"refPointOfInterest":{"bar":"smoke-bar"}}')" "201"
-level=$(docker compose exec -T orion curl -sS -m 20 http://localhost:1026/ngsi-ld/v1/entities/urn:ngsi-ld:PointOfInterest:smoke-bar -H "$LINK" < /dev/null | json 'd["availabilityLevel"]["value"]')
+api_tenant=$(docker compose exec -T api printenv NGSILD_TENANT < /dev/null)
+level=$(docker compose exec -T orion curl -sS -m 20 http://localhost:1026/ngsi-ld/v1/entities/urn:ngsi-ld:PointOfInterest:smoke-bar -H "$LINK" -H "NGSILD-Tenant: $api_tenant" < /dev/null | json 'd["availabilityLevel"]["value"]')
 expect "Orion-LD recebe o que a API grava (availabilityLevel)" "$level" "limited"
 agenda=$(api GET "/v1/events?from=2026-12-20&to=2026-12-21&near=-35.2071,-5.8695&maxDistance=500" | json '[e["id"] for e in d if e["id"].startswith("smoke-")]')
 expect "agenda por janela e área" "$agenda" "['smoke-show']"
