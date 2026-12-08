@@ -1,6 +1,6 @@
 # Handoff
 
-Estado do projeto em 2026-12-07 e o que falta para concluir a entrega. O backlog completo está na aba "Product Backlog" da planilha de planejamento (IMD0293).
+Estado do projeto em 2026-12-08 e o que falta para concluir a entrega. O backlog completo está na aba "Product Backlog" da planilha de planejamento (IMD0293).
 
 ## O que funciona
 
@@ -31,10 +31,10 @@ docker compose --profile sim run --rm --build simulator seed all
 - As tabelas antigas do CrateDB mantêm colunas inteiras. Siga "Migração das colunas" em `docker/README.md`.
 - Rode `seed rain` e `seed water` de novo para provisionar as grandezas novas.
 
-## Verificações que faltam
+## Verificações
 
-- `./smoke-test.sh` termina sem falhas, e os 74 testes dos simuladores passam. Na API passam 289 de 290: `test_key_rotation_is_picked_up` falha quando o `test-idp` não é reiniciado entre execuções.
-- `simulator check all` não foi conferido por completo após as mudanças nos sensores.
+- Em 2026-12-08, `./smoke-test.sh` terminou com `RESULTADO: TUDO OK`; os 74 testes dos simuladores e os 290 testes da API passaram. `test_key_rotation_is_picked_up` passou duas vezes seguidas sem reiniciar o `test-idp`, após usar uma chave inédita por execução.
+- `simulator check all` passou por completo após as mudanças nos sensores, incluindo o provisionamento das 2 estações de chuva e dos 12 pontos de água.
 - No navegador foram conferidos o login, um roteiro e a pergunta sobre praias. Os cartões de roteiro após os últimos ajustes (roteiro pedido à noite, rolagem, título do dia) não foram conferidos na página.
 - Faltam testes no navegador de: sair, renovação do token, cadastro de usuário, telas estreitas e as outras sugestões rápidas.
 - A página e o tema do Keycloak não passaram por revisão de código.

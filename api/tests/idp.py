@@ -1,4 +1,5 @@
 import json
+import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -6,7 +7,7 @@ import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-KEYS = {name: rsa.generate_private_key(public_exponent=65537, key_size=2048) for name in ("k1", "k2", "other")}
+KEYS = {name: rsa.generate_private_key(public_exponent=65537, key_size=2048) for name in ("k1", "other")}
 PUBLISHED = ["k1"]
 LOCK = threading.Lock()
 
@@ -43,16 +44,31 @@ class Handler(BaseHTTPRequestHandler):
             key = body.get("key", "k1")
             kid = body.get("kid", key)
             headers = {"kid": kid} if kid else {}
-            token = jwt.encode(body.get("claims", {}), KEYS[key], algorithm="RS256", headers=headers)
+            with LOCK:
+                private_key = KEYS.get(key)
+            if private_key is None:
+                self.reply(400, {"error": "unknown key"})
+                return
+            token = jwt.encode(body.get("claims", {}), private_key, algorithm="RS256", headers=headers)
             if not kid:
                 header, payload, signature = token.split(".")
                 token = ".".join((jwt.utils.base64url_encode(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()).decode(), payload, signature))
             self.reply(200, {"token": token})
-        elif self.path == "/rotate":
+        elif self.path == "/stage":
+            kid = "rotated-" + secrets.token_hex(8)
+            private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
             with LOCK:
-                if "k2" not in PUBLISHED:
-                    PUBLISHED.append("k2")
-            self.reply(200, {"kid": "k2"})
+                KEYS[kid] = private_key
+            self.reply(200, {"kid": kid})
+        elif self.path == "/rotate":
+            kid = body.get("kid")
+            with LOCK:
+                if not isinstance(kid, str) or kid not in KEYS:
+                    self.reply(400, {"error": "unknown key"})
+                    return
+                if kid not in PUBLISHED:
+                    PUBLISHED.append(kid)
+            self.reply(200, {"kid": kid})
         else:
             self.reply(404, {"error": "not found"})
 

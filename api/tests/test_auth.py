@@ -229,10 +229,14 @@ def test_owner_falls_back_to_subject(api):
 
 
 def test_key_rotation_is_picked_up(api):
-    assert api.get("/v1/hotels", headers=auth(token(key="k2"))).status_code == 401
-    httpx.post(f"{IDP_URL}/rotate", timeout=10)
+    staged = httpx.post(f"{IDP_URL}/stage", timeout=10)
+    staged.raise_for_status()
+    kid = staged.json()["kid"]
+    assert api.get("/v1/hotels", headers=auth(token(key=kid))).status_code == 401
+    rotated = httpx.post(f"{IDP_URL}/rotate", json={"kid": kid}, timeout=10)
+    rotated.raise_for_status()
     time.sleep(1.5)
-    assert api.get("/v1/hotels", headers=auth(token(key="k2"))).status_code == 200
+    assert api.get("/v1/hotels", headers=auth(token(key=kid))).status_code == 200
     assert api.get("/v1/hotels", headers=auth(token(key="k1"))).status_code == 200
 
 
