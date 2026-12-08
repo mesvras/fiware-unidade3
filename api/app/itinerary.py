@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
+import logging
+import re
 
 from . import query, service
 from .areas import AREAS, area_of
@@ -11,6 +13,7 @@ from .llm import chat_json
 from .routers import availability, bathing_status, events
 
 LOCAL = timezone(timedelta(hours=-3))
+log = logging.getLogger("app.itinerary")
 MAX_DAYS = 7
 HORIZON_DAYS = 365
 LATE_HOUR = 20
@@ -45,7 +48,8 @@ EXTRACT = (
 ANSWER = (
     "Você é o assistente de roteiros de Natal e responde em português, em texto simples e curto, sem markdown. "
     "Use somente os registros do contexto. Não invente lugares, horários, preços, disponibilidade nem estado de praia. "
-    "Cite em evidenceIds os IDs de todos os registros que mencionar. Respeite horário de funcionamento, horário dos "
+    "Cite em evidenceIds os IDs de todos os registros que mencionar em cada trecho (reply, item ou lodging). "
+    "Não escreva nomes de lugares que não estejam nos registros. Respeite horário de funcionamento, horário dos "
     "eventos e disponibilidade. Balneabilidade: só um registro com basis=report é laudo oficial; estimativas e estados "
     "indeterminados não liberam nem proíbem o banho, e você deve dizer isso ao citar uma praia. "
     + UNTRUSTED +
@@ -290,6 +294,18 @@ def text(v, limit: int) -> bool:
     return isinstance(v, str) and 0 < len(v) <= limit
 
 
+def check_names(content: str, refs: list[str], records: list[dict]) -> None:
+    """Nomes de registros presentes no texto precisam estar citados no mesmo trecho."""
+    cited_ids = set(refs)
+    cited_names = {record["name"].casefold() for record in records
+                   if record["id"] in cited_ids and record.get("name")}
+    for record in records:
+        name = record.get("name")
+        if (name and name.casefold() not in cited_names
+                and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", content, re.IGNORECASE)):
+            raise ApiError(502, "provedor mencionou registro sem evidência")
+
+
 def check(answer, context_data: dict, with_itinerary: bool = True) -> dict:
     ids = {r["id"] for r in context_data["records"]}
     days = set(context_data["request"]["days"])
@@ -302,6 +318,7 @@ def check(answer, context_data: dict, with_itinerary: bool = True) -> dict:
         raise ApiError(502, "provedor retornou formato inválido")
     if not cited(answer.get("evidenceIds", []), required=False):
         raise ApiError(502, "provedor retornou evidência inválida")
+    check_names(answer["reply"], answer.get("evidenceIds", []), context_data["records"])
     itinerary = answer.get("itinerary") if with_itinerary else None
     if itinerary is not None:
         if (not isinstance(itinerary, dict) or not text(itinerary.get("title"), 120)
@@ -316,10 +333,14 @@ def check(answer, context_data: dict, with_itinerary: bool = True) -> dict:
                     raise ApiError(502, "provedor retornou formato inválido")
                 if not cited(item.get("evidenceIds"), required=False):
                     raise ApiError(502, "provedor retornou evidência inválida")
+                if item["evidenceIds"]:
+                    check_names(item["title"] + " " + item["description"], item["evidenceIds"], context_data["records"])
         lodging = itinerary.get("lodging")
         if lodging is not None and (not isinstance(lodging, dict) or not text(lodging.get("text"), 600)
                                     or not cited(lodging.get("evidenceIds"))):
             raise ApiError(502, "provedor retornou evidência inválida")
+        if lodging is not None:
+            check_names(lodging["text"], lodging["evidenceIds"], context_data["records"])
         itinerary = {
             "title": itinerary["title"],
             "days": [{"date": d["date"], "items": items} for d in itinerary["days"]
@@ -327,18 +348,16 @@ def check(answer, context_data: dict, with_itinerary: bool = True) -> dict:
                                    for i in d["items"] if i["evidenceIds"]][:12])],
             "lodging": lodging and {"text": lodging["text"], "evidenceIds": lodging["evidenceIds"]},
         }
-    caveats = answer.get("caveats", [])
-    if not isinstance(caveats, list) or any(not isinstance(c, str) for c in caveats):
-        raise ApiError(502, "provedor retornou ressalva inválida")
     used = set(answer.get("evidenceIds", []))
     if itinerary:
         used |= {ref for d in itinerary["days"] for i in d["items"] for ref in i["evidenceIds"]}
         used |= set((itinerary["lodging"] or {}).get("evidenceIds", []))
+        check_names(itinerary["title"], list(used), context_data["records"])
     return {
         "reply": answer["reply"],
         "itinerary": itinerary,
         "sources": [r for r in context_data["records"] if r["id"] in used],
-        "caveats": list(dict.fromkeys(context_data["caveats"] + [c[:300] for c in caveats]))[:20],
+        "caveats": context_data["caveats"][:20],
     }
 
 
@@ -353,7 +372,20 @@ async def understand(cfg, messages: list[dict], now: datetime, transport=None, b
 
 async def answer(cfg, messages: list[dict], context_data: dict, max_tokens: int,
                  transport=None, before_attempt=None) -> dict:
-    raw = await chat_json(cfg, ANSWER, {**context_data, "messages": messages}, max_tokens, label="roteiros",
-                          unavailable="assistente temporariamente indisponível", transport=transport,
-                          before_attempt=before_attempt, temperature=0.3)
-    return check(raw, context_data, with_itinerary=context_data["request"]["intent"] == "itinerary")
+    with_itinerary = context_data["request"]["intent"] == "itinerary"
+    prompt = {**context_data, "messages": messages}
+    for attempt in range(2):
+        try:
+            raw = await chat_json(cfg, ANSWER, prompt, max_tokens, label="roteiros",
+                                  unavailable="assistente temporariamente indisponível", transport=transport,
+                                  before_attempt=before_attempt)
+            return check(raw, context_data, with_itinerary=with_itinerary)
+        except ApiError as exc:
+            if exc.status != 502:
+                raise
+            log.warning("resposta do assistente recusada (tentativa %d)", attempt + 1)
+            prompt = {**context_data, "messages": messages,
+                      "correction": "A resposta anterior foi recusada: " + "; ".join(exc.errors)
+                      + ". Refaça usando apenas IDs existentes e cite no próprio trecho cada registro mencionado."}
+    return {"reply": "Não consegui conferir uma resposta segura com os dados disponíveis. Tente reformular o pedido.",
+            "itinerary": None, "sources": [], "caveats": context_data["caveats"][:20]}

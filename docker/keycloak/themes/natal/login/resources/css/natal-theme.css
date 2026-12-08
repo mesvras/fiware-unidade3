@@ -1,0 +1,88 @@
+@import url("https://fonts.googleapis.com/css2?family=Alegreya:wght@600;700&family=Alegreya+Sans:wght@400;500;600;700&display=swap");
+
+:root {
+  --pf-v5-global--primary-color--100: #2d5a48;
+  --pf-v5-global--primary-color--200: #204634;
+  --pf-v5-global--link--Color: #a94b29;
+  --pf-v5-global--link--Color--hover: #873b20;
+  --pf-v5-global--FontFamily--text: "Alegreya Sans", system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: "Alegreya", Georgia, serif;
+}
+
+body, .login-pf body, .pf-v5-c-login {
+  background: #f7f2e8 !important;
+  color: #30251d;
+  font-family: "Alegreya Sans", system-ui, sans-serif;
+}
+.pf-v5-c-login__container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(calc(100% - 32px), 440px);
+  max-width: 440px;
+  padding: 0;
+}
+.pf-v5-c-login__header { width: 100%; text-align: center; }
+.pf-v5-c-login__header::before {
+  content: "Roteiros de Natal.";
+  display: block;
+  width: 100%;
+  margin: 0 auto 24px;
+  color: #30251d;
+  font: 700 34px/1.1 "Alegreya", Georgia, serif;
+  letter-spacing: -.02em;
+}
+#kc-header-wrapper { display: none; }
+.pf-v5-c-login__main {
+  width: auto;
+  align-self: stretch;
+  margin: 0;
+  padding: 24px;
+  background: #fffaf2;
+  border: 1px solid #e2d6c5;
+  border-radius: 15px;
+  box-shadow: 0 14px 36px rgba(48,37,29,.07);
+}
+.pf-v5-c-login__main-body, #kc-form-login { width: 100%; }
+.pf-v5-c-login__main-header { border: 0; justify-items: center; }
+#kc-page-title {
+  color: #30251d;
+  font: 700 32px/1.2 "Alegreya", Georgia, serif;
+  letter-spacing: -.025em;
+  text-align: center;
+}
+.pf-v5-c-form-control {
+  overflow: hidden;
+  border: 1px solid #b4a38f;
+  border-radius: 9px;
+  background: #fff;
+}
+.pf-v5-c-form-control::before, .pf-v5-c-form-control::after { border: 0 !important; }
+.pf-v5-c-form-control > input { min-height: 46px; color: #30251d; font-size: 16px; }
+.pf-v5-c-button.pf-m-primary {
+  min-height: 48px;
+  border-radius: 9px;
+  background: #a94b29;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pf-v5-c-button.pf-m-primary:hover { background: #873b20; }
+.pf-v5-c-button.pf-m-control {
+  border: 1px solid #b4a38f;
+  border-radius: 9px;
+  background: #fff;
+  color: #30251d;
+}
+.pf-v5-c-button.pf-m-control::after { border: 0; }
+.pf-v5-c-input-group { gap: 8px; }
+.pf-v5-c-login__main a { color: #873b20; text-underline-offset: 3px; }
+input:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 3px solid #d28b38;
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .pf-v5-c-login__container { padding: 20px; }
+  .pf-v5-c-login__main { padding: 18px; }
+  .pf-v5-c-login__header::before { font-size: 26px; }
+}

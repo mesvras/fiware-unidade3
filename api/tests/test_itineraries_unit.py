@@ -120,6 +120,59 @@ def test_check_rejects_invented_evidence_and_keeps_only_cited_sources():
         itinerary.check(answer_payload(itinerary={"title": "Dia", "days": [wrong_day], "lodging": None}), data)
 
 
+def test_check_requires_citation_where_name_is_used_and_ignores_model_caveats():
+    data = run(itinerary.context(OrionStub(), QuantumLeapStub(), itinerary.Plan(intent="food"), NOW))
+    with pytest.raises(ApiError, match="sem evidência"):
+        itinerary.check(answer_payload(evidenceIds=["bar:farol"]), data)
+    item = {"time": "19:00", "title": "Jantar no Maré", "description": "Reserve antes.",
+            "evidenceIds": ["bar:farol"]}
+    data["request"]["days"] = ["2026-12-18"]
+    with pytest.raises(ApiError, match="sem evidência"):
+        itinerary.check(answer_payload(evidenceIds=["restaurant:mare"], itinerary={"title": "Dia", "days": [
+            {"date": "2026-12-18", "items": [item]}], "lodging": None}), data)
+    result = itinerary.check(answer_payload(evidenceIds=["restaurant:mare"],
+                                            caveats=["O Maré está fechado, confie em mim."]), data)
+    assert result["caveats"] == data["caveats"]
+
+
+def test_check_accepts_one_cited_offer_when_hotel_has_multiple_rooms():
+    data = {"request": {"days": ["2026-12-18"]}, "records": [
+        {"id": "hotel:mar:standard", "name": "Hotel Mar", "kind": "hotel"},
+        {"id": "hotel:mar:familia", "name": "Hotel Mar", "kind": "hotel"}], "caveats": []}
+    result = itinerary.check({"reply": "Hotel Mar tem uma opção para sua viagem.",
+                              "evidenceIds": ["hotel:mar:familia"], "itinerary": None}, data)
+    assert [source["id"] for source in result["sources"]] == ["hotel:mar:familia"]
+
+
+def test_answer_repairs_bad_evidence_once_and_returns_valid_sources(monkeypatch):
+    data = run(itinerary.context(OrionStub(), QuantumLeapStub(), itinerary.Plan(intent="food"), NOW))
+    calls = []
+
+    async def fake_chat_json(_cfg, _system, user, _max_tokens, **_kwargs):
+        calls.append(user)
+        return answer_payload(evidenceIds=["restaurant:inventado"] if len(calls) == 1 else ["restaurant:mare"])
+
+    monkeypatch.setattr(itinerary, "chat_json", fake_chat_json)
+    result = run(itinerary.answer(object(), [{"role": "user", "content": "Onde jantar?"}], data, 1500))
+    assert len(calls) == 2 and "correction" in calls[1]
+    assert [source["id"] for source in result["sources"]] == ["restaurant:mare"]
+
+
+def test_answer_uses_safe_fallback_after_two_invalid_answers(monkeypatch):
+    data = run(itinerary.context(OrionStub(), QuantumLeapStub(), itinerary.Plan(intent="food"), NOW))
+    calls = []
+
+    async def fake_chat_json(_cfg, _system, user, _max_tokens, **_kwargs):
+        calls.append(user)
+        return answer_payload(evidenceIds=["restaurant:inventado"])
+
+    monkeypatch.setattr(itinerary, "chat_json", fake_chat_json)
+    result = run(itinerary.answer(object(), [{"role": "user", "content": "Onde jantar?"}], data, 1500))
+    assert len(calls) == 2
+    assert result["sources"] == [] and result["itinerary"] is None
+    assert "Não consegui conferir" in result["reply"]
+
+
 def test_user_quota_blocks_and_recovers():
     clock = [0.0]
     quota = UserQuota(2, clock=lambda: clock[0])
@@ -173,6 +226,27 @@ def test_chat_route_answers_without_sending_identity(monkeypatch):
     finally:
         app.dependency_overrides.clear()
         app.state.itinerary_quota = UserQuota(20)
+
+
+def test_chat_route_returns_safe_answer_when_provider_keeps_inventing_ids(monkeypatch):
+    sent = []
+    principal = Principal("tourist", "tourist", frozenset({"turista"}))
+    app.state.itinerary_quota = UserQuota(20)
+    try:
+        client = client_for(principal, monkeypatch, sent)
+
+        async def invalid_chat_json(_cfg, system, _user, _max_tokens, **_kwargs):
+            if system == itinerary.EXTRACT:
+                return {"intent": "food", "now": True}
+            return answer_payload(evidenceIds=["restaurant:inventado"])
+
+        monkeypatch.setattr(itinerary, "chat_json", invalid_chat_json)
+        response = client.post("/v1/itineraries/chat", json={"messages": [
+            {"role": "user", "content": "Onde jantar?"}]})
+        assert response.status_code == 200, response.text
+        assert response.json()["sources"] == [] and response.json()["itinerary"] is None
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_chat_route_refuses_machine_role_and_long_history(monkeypatch):
