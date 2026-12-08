@@ -165,7 +165,6 @@ Aba "Product Backlog - Alternativa" da planilha de planejamento: 31 tarefas em t
 - Confirmar com os dados reais as unidades de turbidez (NTU) e salinidade (PSU).
 - Definir na TASK-10 qual `status` uma estimativa produz, os limiares de `availabilityLevel` e se a estimativa usa `WaterQualityPredicted` do SDM.
 - Na TASK-13, criar as tabelas do CrateDB com colunas `DOUBLE` antes da primeira notificação; o QuantumLeap fixa o tipo da coluna pelo primeiro valor e trunca decimais.
-- Na TASK-15, revisar a matriz provisória de papéis da API.
 - Na TASK-16, configurar o Keycloak para emitir `aud` igual a `natal-api`, a claim `owner_id` com o identificador da organização e os papéis do realm.
 - `cuisine` é texto livre e o filtro compara o valor exato; avaliar lista fechada ou padronização do texto. Os simuladores usam uma lista fixa em minúsculas.
 - Se a TASK-10 mudar o limiar de `availabilityLevel`, ajustar o `check restaurants` dos simuladores, que usa 70%.
@@ -184,7 +183,7 @@ Aba "Product Backlog - Alternativa" da planilha de planejamento: 31 tarefas em t
 - A API calcula `availabilityLevel` de restaurantes e bares a partir de `occupancy` e `capacity` (limiar de `limited` em 70%, configurável).
 - Consultas por data usam a forma `atributo[@value]` com texto entre aspas, porque o Orion-LD 1.12 compara datas como texto; a agenda filtra eventos por sobreposição à janela.
 - Autenticação por JWT conforme OWASP: algoritmos assimétricos, claims obrigatórias, JWKS com rotação, negação por padrão, autorização por papel e por dono do registro (`dataOwner` vindo de `owner_id` ou `sub`).
-- Matriz provisória de papéis: hotelaria escreve em hotéis; bares-restaurantes em restaurantes e bares; produtor-cultural em eventos; gestor-governo em praias, pontos de coleta, estações e laudos de balneabilidade; qualquer usuário autenticado lê.
+- Matriz de papéis (TASK-15): hotelaria escreve em hotéis; bares-restaurantes em restaurantes e bares; produtor-cultural em eventos; gestor-governo em praias, pontos de coleta, estações e laudos de balneabilidade; fonte-dados, o acesso de máquina, escreve em todas essas rotas; turista e analista-governo não escrevem. Todo papel lê as rotas `/v1`; a análise histórica e as rotas internas do painel exigem gestor-governo ou analista-governo.
 - O Orion-LD roda com o pool de threads HTTP desligado (`ORIONLD_TRQ_POOL_SIZE=0`, uma thread por conexão), porque o pool padrão da 1.12 corrompe requisições simultâneas e derruba o Orion-LD. A API usa uma só conexão com o Orion-LD (`ORION_MAX_CONNECTIONS=1`), por causa da falha residual descrita nos pontos em aberto.
 - Simuladores (TASK-06 a TASK-09 e laudos) em Python, em `simulators/`, como clientes da API: usam o formato simplificado e não acessam o Orion-LD. Geografia e nomes são fictícios, em cinco zonas de Natal compartilhadas por hotéis, restaurantes e bares. Os registros têm ids com prefixo `sim-` e ficam no tenant padrão. Os dados são reprodutíveis pela semente e pela data inicial, e o `seed` é idempotente. O alvo `reports` cadastra laudos para parte das praias, sem atualizar `BathingStatus`.
 - A categoria `conference` foi adicionada a `Event.category` como extensão do projeto, para congressos.

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from .. import analysis as historical
 from ..analysis_llm import analyze
 from ..analysis_runtime import AnalysisLimitExceeded
-from ..auth import Principal
+from ..auth import GOVERNMENT, Principal
 from ..config import settings
 from ..deps import current_principal, get_orion, get_quantumleap
 from ..errors import ApiError
@@ -17,7 +17,7 @@ from ..orion import Orion
 from ..quantumleap import QuantumLeap
 
 router = APIRouter(prefix="/v1/analysis", tags=["Análise histórica"])
-ALLOWED = frozenset({"gestor-governo", "analista-governo"})
+ALLOWED = GOVERNMENT
 
 
 def cadences() -> dict[str, int]:

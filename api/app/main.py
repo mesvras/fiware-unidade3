@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
 from . import errors
-from .auth import Verifier, authenticate, writer
+from .auth import GOVERNMENT, MACHINE, ROLES, Verifier, authenticate, restricted, writer
 from .analysis_runtime import AnalysisRuntime
 from .config import settings
 from .orion import Orion, OrionUnavailable
@@ -24,18 +24,18 @@ logging.getLogger("uvicorn.access").addFilter(StripQuery())
 log = logging.getLogger("app")
 
 ROUTES = (
-    (hotels.router, "hotelaria"),
-    (availability.router, None),
-    (venues.restaurants, "bares-restaurantes"),
-    (venues.bars, "bares-restaurantes"),
-    (events.router, "produtor-cultural"),
-    (beaches.router, "gestor-governo"),
-    (bathing_reports.router, "gestor-governo"),
-    (bathing_status.router, None),
-    (stations.sampling_points, "gestor-governo"),
-    (stations.weather_stations, "gestor-governo"),
-    (government.router, None),
-    (analysis.router, None),
+    (hotels.router, [writer("hotelaria", MACHINE)]),
+    (availability.router, []),
+    (venues.restaurants, [writer("bares-restaurantes", MACHINE)]),
+    (venues.bars, [writer("bares-restaurantes", MACHINE)]),
+    (events.router, [writer("produtor-cultural", MACHINE)]),
+    (beaches.router, [writer("gestor-governo", MACHINE)]),
+    (bathing_reports.router, [writer("gestor-governo", MACHINE)]),
+    (bathing_status.router, []),
+    (stations.sampling_points, [writer("gestor-governo", MACHINE)]),
+    (stations.weather_stations, [writer("gestor-governo", MACHINE)]),
+    (government.router, [restricted(*GOVERNMENT)]),
+    (analysis.router, [restricted(*GOVERNMENT)]),
 )
 
 
@@ -60,8 +60,8 @@ app = FastAPI(title="API da plataforma de turismo e cultura de Natal", version="
 app.state.analysis_runtime = AnalysisRuntime(settings.analysis_requests_per_minute, settings.analysis_max_inflight,
                                              settings.analysis_provider_calls_per_minute)
 errors.register(app)
-for router, role in ROUTES:
-    app.include_router(router, dependencies=[Depends(authenticate), *([Depends(writer(role))] if role else [])])
+for router, checks in ROUTES:
+    app.include_router(router, dependencies=[Depends(authenticate), Depends(restricted(*ROLES)), *map(Depends, checks)])
 
 
 @app.get("/health")

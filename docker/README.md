@@ -45,18 +45,23 @@ A API valida JWT emitidos pelo provedor OIDC (Keycloak, na TASK-16), seguindo o 
 - o `dataOwner` vem da claim `owner_id` (`OWNER_CLAIM`), ou de `sub` se ela faltar; o valor enviado pelo cliente é ignorado;
 - 401 genérico com `WWW-Authenticate: Bearer`; 403 para papel ou dono errado; o motivo vai para o log, nunca o token; o log de acesso não grava query strings.
 
-Matriz provisória de papéis (revisão na TASK-15):
+Matriz de papéis:
 
 ```
-Papel               Escreve em
-------------------  ---------------------------------------------------
-hotelaria           /v1/hotels (e tipos de quarto e disponibilidade)
-bares-restaurantes  /v1/restaurants, /v1/bars
-produtor-cultural   /v1/events
-gestor-governo      /v1/beaches, /v1/sampling-points, /v1/weather-stations, /v1/bathing-reports
+Papel               Escreve em                                             Lê
+------------------  -----------------------------------------------------  -------------------------
+turista             nada                                                   rotas /v1
+hotelaria           /v1/hotels (e tipos de quarto e disponibilidade)       rotas /v1
+bares-restaurantes  /v1/restaurants, /v1/bars                              rotas /v1
+produtor-cultural   /v1/events                                             rotas /v1
+gestor-governo      /v1/beaches, /v1/sampling-points,                      rotas /v1, /v1/analysis
+                    /v1/weather-stations, /v1/bathing-reports              e /internal/government
+analista-governo    nada                                                   rotas /v1, /v1/analysis
+                                                                           e /internal/government
+fonte-dados         todas as rotas de cadastro acima                       rotas /v1
 ```
 
-Qualquer usuário autenticado lê.
+Todo papel lê as rotas `/v1`, exceto `/v1/analysis`. Só `gestor-governo` e `analista-governo` acessam `/v1/analysis` e `/internal/government`. Um token sem nenhum desses papéis recebe 403 em todas as rotas. Alteração e remoção exigem também ser o dono do registro. `fonte-dados` é o papel de acesso de máquina, usado pelos simuladores.
 
 ```
 Variável                  Padrão     Uso

@@ -13,7 +13,9 @@ from .errors import ApiError
 
 log = logging.getLogger("app.auth")
 
-ROLES = ("hotelaria", "bares-restaurantes", "produtor-cultural", "gestor-governo", "analista-governo")
+ROLES = ("turista", "hotelaria", "bares-restaurantes", "produtor-cultural", "gestor-governo", "analista-governo", "fonte-dados")
+MACHINE = "fonte-dados"
+GOVERNMENT = frozenset({"gestor-governo", "analista-governo"})
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 REQUIRED_CLAIMS = ["exp", "iat", "iss", "aud", "sub"]
 OWNER_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{3,64}$")
@@ -145,10 +147,18 @@ async def authenticate(request: Request, credentials: HTTPAuthorizationCredentia
     return principal
 
 
-def writer(role: str):
+def writer(*roles: str):
     async def check(request: Request, principal: Principal = Depends(authenticate)) -> None:
-        if request.method not in SAFE_METHODS and role not in principal.roles:
-            log.warning("acesso negado por papel: exige %s; dono=%s; rota=%s %s", role, principal.owner, request.method, request.url.path)
+        if request.method not in SAFE_METHODS and principal.roles.isdisjoint(roles):
+            log.warning("acesso negado por papel: exige %s; dono=%s; rota=%s %s", "|".join(roles), principal.owner, request.method, request.url.path)
+            raise ApiError(403, "acesso negado")
+    return check
+
+
+def restricted(*roles: str):
+    async def check(request: Request, principal: Principal = Depends(authenticate)) -> None:
+        if principal.roles.isdisjoint(roles):
+            log.warning("acesso negado por papel: exige %s; dono=%s; rota=%s %s", "|".join(roles), principal.owner, request.method, request.url.path)
             raise ApiError(403, "acesso negado")
     return check
 

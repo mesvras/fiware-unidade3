@@ -116,8 +116,15 @@ def test_token_only_in_authorization_header(api):
     assert api.get("/v1/hotels", headers={"Authorization": f"Basic {token()}"}).status_code == 401
 
 
+@pytest.mark.parametrize("roles", [[], ["default-roles-natal"], ["papel-desconhecido"]], ids=["sem-papel", "papel-padrao", "desconhecido"])
+def test_token_without_known_role_is_denied(api, roles):
+    headers = auth(token(realm_access={"roles": roles}))
+    assert api.get("/v1/hotels", headers=headers).status_code == 403
+    assert api.get("/v1/bathing-status", headers=headers).status_code == 403
+
+
 def test_reader_can_read_but_not_write(api):
-    reader = token(realm_access={"roles": []})
+    reader = token(realm_access={"roles": ["turista"]})
     assert api.get("/v1/hotels", headers=auth(reader)).status_code == 200
     assert api.post("/v1/hotels", json={}, headers=auth(reader)).status_code == 403
 
@@ -127,6 +134,64 @@ def test_role_is_per_resource(api):
     assert api.post("/v1/events", json={}, headers=auth(hotelier)).status_code == 403
     assert api.post("/v1/beaches", json={}, headers=auth(hotelier)).status_code == 403
     assert api.delete("/v1/restaurants/x", headers=auth(hotelier)).status_code == 403
+
+
+ROLES = ("turista", "hotelaria", "bares-restaurantes", "produtor-cultural", "gestor-governo", "analista-governo", "fonte-dados")
+WRITERS = {
+    "/v1/hotels": {"hotelaria", "fonte-dados"},
+    "/v1/restaurants": {"bares-restaurantes", "fonte-dados"},
+    "/v1/bars": {"bares-restaurantes", "fonte-dados"},
+    "/v1/events": {"produtor-cultural", "fonte-dados"},
+    "/v1/beaches": {"gestor-governo", "fonte-dados"},
+    "/v1/bathing-reports": {"gestor-governo", "fonte-dados"},
+    "/v1/sampling-points": {"gestor-governo", "fonte-dados"},
+    "/v1/weather-stations": {"gestor-governo", "fonte-dados"},
+}
+GOVERNMENT = {"gestor-governo", "analista-governo"}
+GOVERNMENT_READS = ("/internal/government/areas", "/internal/government/hotels", "/internal/government/restaurants",
+                    "/internal/government/events", "/internal/government/bathing", "/v1/analysis/metrics")
+PUBLIC_READS = ("/v1/hotels", "/v1/restaurants", "/v1/bars", "/v1/events", "/v1/beaches", "/v1/bathing-reports",
+                "/v1/bathing-status", "/v1/sampling-points", "/v1/weather-stations")
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_role_matrix_for_writes(api, role):
+    headers = auth(token(realm_access={"roles": [role]}))
+    for path, allowed in WRITERS.items():
+        status = api.post(path, json={}, headers=headers).status_code
+        if role in allowed:
+            assert status in (400, 422), f"{role} POST {path} -> {status}"
+        else:
+            assert status == 403, f"{role} POST {path} -> {status}"
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_role_matrix_for_item_changes(api, role):
+    headers = auth(token(realm_access={"roles": [role]}))
+    for path, allowed in WRITERS.items():
+        if path == "/v1/bathing-reports":
+            continue
+        for method in ("PATCH", "DELETE"):
+            status = api.request(method, f"{path}/nao-existe", json={} if method == "PATCH" else None, headers=headers).status_code
+            assert status == (404 if role in allowed else 403), f"{role} {method} {path}/nao-existe -> {status}"
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_role_matrix_for_government_reads(api, role):
+    headers = auth(token(realm_access={"roles": [role]}))
+    for path in GOVERNMENT_READS:
+        status = api.get(path, headers=headers).status_code
+        assert status == (200 if role in GOVERNMENT else 403), f"{role} GET {path} -> {status}"
+    for path in ("/v1/analysis", "/v1/analysis/context"):
+        status = api.post(path, json={}, headers=headers).status_code
+        assert (status == 403) == (role not in GOVERNMENT), f"{role} POST {path} -> {status}"
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_every_role_reads_public_data(api, role):
+    headers = auth(token(realm_access={"roles": [role]}))
+    for path in PUBLIC_READS:
+        assert api.get(path, headers=headers).status_code == 200, f"{role} GET {path}"
 
 
 def test_owner_comes_from_token_and_guards_objects(api):
