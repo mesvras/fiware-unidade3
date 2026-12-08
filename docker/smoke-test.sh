@@ -82,7 +82,10 @@ expect "Orion-LD sem reinícios" "$(restarts)" "$before"
 echo "== MQTT, IoT Agent e Orion-LD"
 expect "grupo provisionado" "$(iota POST http://localhost:4041/iot/services '{"services":[{"apikey":"smokekey","cbroker":"http://orion:1026","entity_type":"SmokeDevice","resource":"/iot/json"}]}')" "201"
 expect "dispositivo provisionado" "$(iota POST http://localhost:4041/iot/devices '{"devices":[{"device_id":"smoke001","apikey":"smokekey","entity_name":"urn:ngsi-ld:SmokeDevice:001","entity_type":"SmokeDevice","transport":"MQTT","attributes":[{"object_id":"t","name":"temperature","type":"Number"}]}]}')" "201"
-docker compose exec -T mosquitto mosquitto_pub -t /smokekey/smoke001/attrs -m '{"t":27.5}'
+mqtt_pub() { docker compose exec -T mosquitto sh -c "mosquitto_pub $1 -t /smokekey/smoke001/attrs -m '{\"t\":27.5}'" < /dev/null > /dev/null 2>&1; }
+mqtt_pub "" && anonymous=aceita || anonymous=recusada
+expect "conexão MQTT anônima" "$anonymous" "recusada"
+mqtt_pub '-u devices -P "$MQTT_DEVICES_PASSWORD"'
 value=""
 for _ in $(seq 10); do
   value=$(orion http://localhost:1026/ngsi-ld/v1/entities/urn:ngsi-ld:SmokeDevice:001 | json 'd.get("temperature", {}).get("value", "")' 2>/dev/null)

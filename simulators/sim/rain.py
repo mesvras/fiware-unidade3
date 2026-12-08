@@ -82,6 +82,8 @@ async def provision(cfg: Config, selected: list[dict]) -> None:
 
 def publish(cfg: Config, messages: list[tuple[str, dict]]) -> None:
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    if cfg.mqtt_username:
+        client.username_pw_set(cfg.mqtt_username, cfg.mqtt_password)
     client.connect(cfg.mqtt_host, cfg.mqtt_port, keepalive=60)
     client.loop_start()
     try:

@@ -118,6 +118,8 @@ SIM_REPORTS           3              máximo de laudos; nunca cobre todas as pra
 IOT_AGENT_URL        http://iot-agent:4041  endereço do IoT Agent para provisionamento
 MQTT_HOST            mosquitto      host do broker MQTT
 MQTT_PORT            1883           porta do broker MQTT
+MQTT_USERNAME        (vazio)        usuário do broker; o Compose usa devices
+MQTT_PASSWORD        (vazio)        senha do broker
 API_TENANT           vazio          tenant do IoT Agent, igual ao da API; obrigatório para `rain` e `water`
 ```
 

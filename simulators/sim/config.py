@@ -30,6 +30,8 @@ class Config:
     iot_agent_url: str = "http://iot-agent:4041"
     mqtt_host: str = "mosquitto"
     mqtt_port: int = 1883
+    mqtt_username: str = ""
+    mqtt_password: str = ""
     tenant: str = ""
 
     @classmethod
@@ -54,5 +56,7 @@ class Config:
             iot_agent_url=os.environ.get("IOT_AGENT_URL", "http://iot-agent:4041"),
             mqtt_host=os.environ.get("MQTT_HOST", "mosquitto"),
             mqtt_port=_int("MQTT_PORT", 1883, 1),
+            mqtt_username=os.environ.get("MQTT_USERNAME", ""),
+            mqtt_password=os.environ.get("MQTT_PASSWORD", ""),
             tenant=os.environ.get("API_TENANT", ""),
         )

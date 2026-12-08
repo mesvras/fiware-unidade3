@@ -173,7 +173,8 @@ Com a stack e as medições simuladas carregadas, abra [a análise histórica no
 
 - Dados simulados; coordenadas e nomes são ilustrativos.
 - A estimativa de balneabilidade não substitui o laudo oficial.
-- MongoDB, Mosquitto e CrateDB rodam sem autenticação, acessíveis só pela rede interna. A autenticação do Mosquitto entra na TASK-11.
+- MongoDB e CrateDB rodam sem autenticação, acessíveis só pela rede interna.
+- O Mosquitto exige senha, mas as senhas padrão são de demonstração.
 
 ## Licença
 

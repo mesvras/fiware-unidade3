@@ -1,0 +1,6 @@
+user devices
+topic write /+/+/attrs
+
+user iot-agent
+topic read #
+topic read $SYS/broker/version

@@ -38,9 +38,15 @@ services:
     networks: [internal]
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/start.sh:/mosquitto/start.sh:ro
       - mosquitto-data:/mosquitto/data
+    environment:
+      MQTT_IOTA_PASSWORD: ${MQTT_IOTA_PASSWORD:-demo-iota}
+      MQTT_DEVICES_PASSWORD: ${MQTT_DEVICES_PASSWORD:-demo-devices}
+    entrypoint: ["/bin/sh", "/mosquitto/start.sh"]
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/version", "-C", "1", "-W", "3"]
+      test: ["CMD-SHELL", "mosquitto_sub -u iot-agent -P \"$$MQTT_IOTA_PASSWORD\" -t '$$SYS/broker/version' -C 1 -W 3"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -67,6 +73,8 @@ services:
       IOTA_MONGO_URI: mongodb://mongo:27017/iotagentjson
       IOTA_MQTT_HOST: mosquitto
       IOTA_MQTT_PORT: "1883"
+      IOTA_MQTT_USERNAME: iot-agent
+      IOTA_MQTT_PASSWORD: ${MQTT_IOTA_PASSWORD:-demo-iota}
       IOTA_JSON_LD_CONTEXT: ${IOTA_JSON_LD_CONTEXT:-https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context-v1.8.jsonld}
       IOTA_AMQP_DISABLED: "true"
       IOTA_TIMESTAMP: "true"
@@ -289,6 +297,8 @@ services:
       IOT_AGENT_URL: http://iot-agent:4041
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883
+      MQTT_USERNAME: devices
+      MQTT_PASSWORD: ${MQTT_DEVICES_PASSWORD:-demo-devices}
       API_TENANT: ${API_TENANT:-}
       SIM_SEED: ${SIM_SEED:-natal}
       SIM_START_DATE: ${SIM_START_DATE:-}
