@@ -106,6 +106,12 @@ done
 expect "histórico no QuantumLeap" "$series" "[25.5, 26.5]"
 orion -X DELETE http://localhost:1026/ngsi-ld/v1/entities/urn:ngsi-ld:SmokeSeries:1 -o /dev/null
 
+echo "== Tipos das colunas de medições"
+tenant=$(docker compose exec -T observation-subscriptions printenv API_TENANT < /dev/null | tr '[:upper:]' '[:lower:]')
+schema=doc; [ -n "$tenant" ] && schema="mt$tenant"
+types=$(sql "select data_type from information_schema.columns where table_schema = '$schema' and ((table_name = 'etweatherobserved' and column_name = 'precipitation') or (table_name = 'etwaterqualityobserved' and column_name in ('turbidity', 'salinity')))" | json '[r[0] for r in d["rows"]]')
+expect "chuva, turbidez e salinidade em DOUBLE" "$types" "['double precision', 'double precision', 'double precision']"
+
 echo "== API da plataforma"
 expect "hotel criado pela API" "$(status POST /v1/hotels -d '{"id":"smoke-hotel","name":"Hotel Smoke","location":[-35.205,-5.87],"address":{"addressLocality":"Natal"}}')" "201"
 expect "tipo de quarto criado" "$(status POST /v1/hotels/smoke-hotel/room-types -d '{"id":"std","name":"Std","maxAdults":2,"maxChildren":1,"totalUnits":3}')" "201"

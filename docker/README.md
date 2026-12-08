@@ -204,7 +204,22 @@ O CrateDB exige `vm.max_map_count` de pelo menos 262144 no host (`sysctl vm.max_
 - **Provisionamento na IoT Agent.** O grupo de serviço precisa de `resource: /iot/json`, e o dispositivo precisa da `apikey` do grupo. Sem isso, a IoT Agent não encontra o dispositivo (`MEASURES-004: Device not found`). O tópico MQTT é `/<apikey>/<device_id>/attrs`. O `fiware-service` do provisionamento vira o tenant NGSI-LD (`NGSILD-Tenant`) no Orion-LD.
 - **IoT Agent 3.14.** A conexão com o MongoDB usa `IOTA_MONGO_URI`. As variáveis separadas de host, porta e banco não são mais aceitas.
 - **CrateDB sem senha.** O QuantumLeap usa o usuário padrão `crate`, sem senha, e o banco só é acessível pela rede interna.
-- **Tipo das colunas no QuantumLeap.** O QuantumLeap cria cada coluna com o tipo do valor da primeira notificação e não o muda depois. Um valor `25.0` chega em JSON como `25`, e a coluna vira `bigint`. Os valores seguintes, como `26.5`, são truncados para `26`. O simulador de chuva usa milímetros inteiros para que os valores armazenados coincidam com os enviados. Medições reais fracionárias ainda exigem a correção da TASK-13.
+- **Tipo das colunas no QuantumLeap.** O QuantumLeap cria cada coluna com o tipo do valor da primeira notificação e não o muda depois. Um valor `25.0` chega em JSON como `25`, a coluna vira `bigint` e um `26.5` posterior é truncado. Por isso, o serviço `observation-subscriptions` cria as tabelas de `WeatherObserved` e `WaterQualityObserved` com colunas `DOUBLE` e registra os metadados delas antes de criar as assinaturas. Um atributo numérico novo precisa entrar em `quantumleap/create-observation-tables.sh`; tabelas que já existem só o recebem pela migração abaixo.
+- **Migração das colunas.** Tabelas criadas pelo próprio QuantumLeap mantêm o tipo antigo, e o serviço registra um `AVISO` no log. Para recriá-las, o histórico dessas medições é apagado. A IoT Agent fica parada durante a troca, para nenhuma medição recriar uma tabela. Com `API_TENANT=natal`:
+
+  ```bash
+  docker compose stop iot-agent
+  for stmt in \
+    "drop table if exists mtnatal.etweatherobserved" \
+    "drop table if exists mtnatal.etwaterqualityobserved" \
+    "delete from doc.md_ets_metadata where table_name like '%mtnatal%observed%'"; do
+    docker compose exec -T crate crash -c "$stmt"
+  done
+  docker compose up -d --wait --force-recreate observation-subscriptions
+  docker compose up -d --wait iot-agent
+  ```
+
+  Depois, rode `seed rain` e `seed water` para publicar as medições de novo.
 - **Remoção no QuantumLeap.** `DELETE /v2/types/<tipo>` apaga as linhas, mas mantém a tabela e o tipo das colunas. Para recriar uma tabela, remova-a no CrateDB (`DROP TABLE mt<tenant>.et<tipo>`) e apague as linhas dela em `doc.md_ets_metadata`.
 - **Consulta por data no Orion-LD.** O Orion-LD 1.12 guarda um valor `{"@type": "DateTime", "@value": "..."}` como objeto e não compara datas como datas. Use `q=startDate[@value]>="2026-12-20T00:00:00Z"`, com a data entre aspas. A comparação é de texto e só respeita a ordem do tempo porque todas as datas estão em UTC, no mesmo formato.
 - **`GET /ngsi-ld/v1/types` trava com tenant vazio.** No Orion-LD 1.12 com `-mongocOnly`, a rota não responde quando o tenant existe mas não tem entidades, inclusive no tenant padrão. Com entidades, ela responde normalmente. Evite essa rota ou use limite de tempo.

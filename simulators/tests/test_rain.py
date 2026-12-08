@@ -22,7 +22,7 @@ def test_hourly_measurement_has_time_and_station_metadata():
     measurement = rain.generate(CFG, station, hour)
     assert measurement["d"] == "2026-11-14T12:00:00Z"
     assert measurement["i"] == 60
-    assert isinstance(measurement["p"], int) and measurement["p"] >= 0
+    assert isinstance(measurement["p"], float) and measurement["p"] >= 0
 
 
 def test_series_is_reproducible_and_has_dry_and_wet_hours():

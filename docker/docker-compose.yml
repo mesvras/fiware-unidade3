@@ -124,9 +124,12 @@ services:
         condition: service_healthy
       quantumleap:
         condition: service_healthy
+      crate:
+        condition: service_healthy
     environment:
       API_TENANT: ${API_TENANT:-}
     volumes:
+      - ./quantumleap/create-observation-tables.sh:/create-observation-tables.sh:ro
       - ./quantumleap/subscribe-observations.sh:/subscribe-observations.sh:ro
     entrypoint: ["/bin/sh", "/subscribe-observations.sh"]
     healthcheck:

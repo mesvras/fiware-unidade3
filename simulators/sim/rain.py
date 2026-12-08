@@ -40,7 +40,7 @@ def generate(cfg: Config, station: dict, hour: datetime) -> dict:
     # Episódios de chuva duram algumas horas; estações têm séries independentes.
     episode = random.Random(f"{cfg.seed}:rain:{station['id']}:{hour:%Y%m%d}:{hour.hour // 6}")
     wet = episode.random() < 0.30
-    amount = rng.randint(1, 9) if wet and rng.random() < 0.75 else 0
+    amount = round(rng.uniform(0.2, 9.0), 1) if wet and rng.random() < 0.75 else 0.0
     timestamp = hour.strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"p": amount, "d": timestamp, "i": 60}
 

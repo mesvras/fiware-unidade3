@@ -9,6 +9,8 @@ if [ -n "${API_TENANT:-}" ]; then
     set -- -H "NGSILD-Tenant: $API_TENANT"
 fi
 
+/bin/sh /create-observation-tables.sh
+
 while :; do
     for type in WeatherObserved WaterQualityObserved; do
         case "$type" in

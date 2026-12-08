@@ -88,7 +88,7 @@ O alvo `reports` escolhe praias alternadas, limitado à metade das praias e a `S
 
 ### Chuva
 
-O alvo `rain` provisiona um dispositivo por estação meteorológica usada por uma praia. Envia ao IoT Agent mensagens JSON por MQTT, com `precipitation` em mm inteiros, `dateObserved` em UTC e intervalo de 60 minutos. O `seed` publica as últimas 96 horas completas, inclusive períodos secos. O `run` publica uma nova observação a cada hora UTC; ciclos intermediários não duplicam a medição. O `check` verifica o provisionamento dos dispositivos. O Orion-LD notifica o QuantumLeap por uma assinatura provisionada pela stack Docker. O `observedAt` atribuído pelo IoT Agent corresponde à hora da ingestão; para consultar a chuva histórica gerada pelo `seed`, use o valor de `dateObserved`.
+O alvo `rain` provisiona um dispositivo por estação meteorológica usada por uma praia. Envia ao IoT Agent mensagens JSON por MQTT, com `precipitation` em mm com uma casa decimal, `dateObserved` em UTC e intervalo de 60 minutos. O `seed` publica as últimas 96 horas completas, inclusive períodos secos. O `run` publica uma nova observação a cada hora UTC; ciclos intermediários não duplicam a medição. O `check` verifica o provisionamento dos dispositivos. O Orion-LD notifica o QuantumLeap por uma assinatura provisionada pela stack Docker. O `observedAt` atribuído pelo IoT Agent corresponde à hora da ingestão; para consultar a chuva histórica gerada pelo `seed`, use o valor de `dateObserved`.
 
 ### Água
 
