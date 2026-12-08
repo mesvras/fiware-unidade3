@@ -1,0 +1,32 @@
+upstreams:
+  - id: api
+    type: roundrobin
+    nodes:
+      "api:8000": 1
+  - id: keycloak
+    type: roundrobin
+    pass_host: pass
+    nodes:
+      "keycloak:8080": 1
+
+routes:
+  - id: health
+    uri: /health
+    methods: [GET]
+    upstream_id: api
+  - id: api
+    uri: /v1/*
+    upstream_id: api
+  - id: keycloak
+    uris: [/realms/natal/*, /resources/*]
+    upstream_id: keycloak
+    plugins:
+      proxy-rewrite:
+        headers:
+          set:
+            X-Forwarded-For: $remote_addr
+            X-Forwarded-Proto: http
+            X-Forwarded-Host: localhost
+            X-Forwarded-Port: "9080"
+          remove: [X-Forwarded-Prefix, Forwarded]
+#END

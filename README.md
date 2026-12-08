@@ -27,7 +27,7 @@ Os dados são simulados. Os simuladores geram dados realistas e os enviam pela A
 
 ## Arquitetura
 
-Nesta etapa, apenas o Grafana e o Keycloak publicam portas em localhost. O APISIX ainda não foi implementado; os demais componentes executam em rede interna.
+Nesta etapa, apenas o APISIX (`localhost:9080`), porta de entrada da API e do Keycloak, e o Grafana (`localhost:3000`) publicam portas em localhost; os demais componentes executam em rede interna.
 
 ```
 EXTERNO      Governo · Clientes de API · Turista
@@ -113,7 +113,7 @@ Testes da API (unitários, de contrato e de autenticação):
 docker compose --profile test run --rm --build api-tests
 ```
 
-O Keycloak (`http://localhost:8180`) traz o realm `natal` e o usuário de demonstração `demo`, senha `demo`; detalhes em [`docker/README.md`](docker/README.md#keycloak). A API exige token do Keycloak em todas as rotas, exceto `/health`. Os simuladores e o Grafana obtêm tokens próprios por `client_credentials`. O APISIX ainda não está na stack.
+O Keycloak (`http://localhost:9080/realms/natal`, pelo APISIX) traz o realm `natal` e o usuário de demonstração `demo`, senha `demo`; detalhes em [`docker/README.md`](docker/README.md#keycloak). A API exige token do Keycloak em todas as rotas, exceto `/health`. Os simuladores e o Grafana obtêm tokens próprios por `client_credentials`. O APISIX encaminha as requisições, e a validação do token fica na API.
 
 ### Rotas da API
 

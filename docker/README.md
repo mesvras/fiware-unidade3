@@ -1,6 +1,6 @@
 # Stack Docker
 
-Orion-LD, MongoDB, Mosquitto, IoT Agent JSON, CrateDB, QuantumLeap, um servidor de contextos (nginx) e a API da plataforma em uma rede interna (`internal: true`). O Grafana se conecta à API nessa rede e publica somente sua interface em `127.0.0.1:3000` (porta configurável). Os demais serviços não publicam portas.
+Orion-LD, MongoDB, Mosquitto, IoT Agent JSON, CrateDB, QuantumLeap, um servidor de contextos (nginx) e a API da plataforma em uma rede interna (`internal: true`). Só dois serviços publicam portas, ambas em localhost: o APISIX (`127.0.0.1:9080`, `APISIX_PORT`), porta de entrada da API e do Keycloak, e o Grafana (`127.0.0.1:3000`, `GRAFANA_PORT`). Os demais serviços não publicam portas.
 
 ## Como subir
 
@@ -30,7 +30,7 @@ As consultas tabulares internas ficam em `/internal/government/{areas,hotels,res
 
 ## Keycloak
 
-O Keycloak é o provedor de identidade. Ele publica a interface só em `127.0.0.1:8180` (`KEYCLOAK_PORT`) e guarda os dados em um PostgreSQL próprio, na rede interna. Na primeira subida, ele importa o realm `natal` de `keycloak/natal-realm.json`. O arquivo só é lido quando o realm não existe: para aplicar uma mudança nele, apague o volume `keycloak-db-data` e suba a stack de novo.
+O Keycloak é o provedor de identidade. Ele fica só na rede interna, com os dados em um PostgreSQL próprio, e é acessado de fora pelo APISIX, em `http://localhost:9080/realms/natal`. Na primeira subida, ele importa o realm `natal` de `keycloak/natal-realm.json`. O arquivo só é lido quando o realm não existe: para aplicar uma mudança nele, apague o volume `keycloak-db-data` e suba a stack de novo.
 
 O realm define:
 
@@ -50,13 +50,35 @@ natal-simulators  confidencial, client_credentials       simuladores; papel font
 natal-grafana     confidencial, client_credentials       Grafana; papel analista-governo
 ```
 
-Os segredos dos clients confidenciais e a senha do administrador vêm do `.env` (`KEYCLOAK_*`). Sem `.env`, o Compose usa valores fixos de desenvolvimento, conhecidos por estarem no repositório. Esses valores só são lidos na primeira subida: depois dela, mudar o `.env` não troca a senha do administrador nem os segredos dos clients. Para trocá-los, use o console de administração ou apague o volume `keycloak-db-data`. O console de administração fica em `http://localhost:8180/admin`, com `KEYCLOAK_ADMIN_USER` e `KEYCLOAK_ADMIN_PASSWORD`.
+Os segredos dos clients confidenciais e a senha do administrador vêm do `.env` (`KEYCLOAK_*`). Sem `.env`, o Compose usa valores fixos de desenvolvimento, conhecidos por estarem no repositório. Esses valores só são lidos na primeira subida: depois dela, mudar o `.env` não troca a senha do administrador nem os segredos dos clients. Para trocá-los, use o console de administração ou apague o volume `keycloak-db-data`. O console de administração (`/admin`) não passa pelo APISIX e fica fechado de fora. Para administrar o realm, use a CLI `kcadm.sh` dentro do contêiner. Primeiro, faça o login com as credenciais do administrador:
 
-Todo token sai com `iss` igual a `http://localhost:8180/realms/natal`, inclusive os pedidos pela rede interna (`http://keycloak:8080`). `KC_HOSTNAME` fixa o endereço público, e o backchannel dinâmico deixa os serviços internos buscarem tokens e chaves pelo nome `keycloak`.
+```bash
+docker compose exec keycloak bash -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"'
+docker compose exec keycloak /opt/keycloak/bin/kcadm.sh get users -r natal --fields username
+```
+
+Todo token sai com `iss` igual a `http://localhost:9080/realms/natal`, inclusive os pedidos pela rede interna (`http://keycloak:8080`). `KC_HOSTNAME` fixa o endereço público, e o backchannel dinâmico deixa os serviços internos buscarem tokens e chaves pelo nome `keycloak`.
 
 **Usuário de demonstração.** O realm cria o usuário `demo`, senha `demo` (e-mail `demo@natal.local`), com os papéis `gestor-governo`, `analista-governo` e `turista` e `owner_id` igual a `dev-owner`, o dono dos registros dos simuladores. A senha é fraca de propósito. Remova esse usuário do arquivo do realm em qualquer instalação que não seja de demonstração.
 
 Os testes do realm ficam em `api/tests/test_keycloak.py` e rodam com os demais testes da API (`api-tests`).
+
+## APISIX
+
+O APISIX é a porta de entrada da plataforma, em `http://localhost:9080` (`APISIX_PORT`). Ele roda em modo standalone: as rotas ficam em `apisix/apisix.yaml`, sem etcd e sem Admin API. Mudanças no arquivo valem depois de `docker compose restart apisix`.
+
+```
+Caminho                    Destino           Observação
+-------------------------  ----------------  -------------------------------------------
+/health                    api:8000          só GET
+/v1/*                      api:8000          rotas públicas da API
+/realms/natal/*,           keycloak:8080     login, cadastro, tokens e arquivos estáticos
+/resources/*                                 do realm natal
+qualquer outro             404               inclui o realm master, /admin do Keycloak
+                                             e /internal da API
+```
+
+Quem está na rede interna (simuladores, Grafana, testes) continua a chamar `http://api:8000` e `http://keycloak:8080` diretamente. Na rota do Keycloak, o APISIX substitui os cabeçalhos `X-Forwarded-*` enviados pelo cliente: o Keycloak vê o IP real de quem chamou o gateway e não aceita outro esquema ou outro host. O smoke test confere de fora as rotas abertas e as fechadas, inclusive caminhos com `..` codificado.
 
 ## API da plataforma
 
@@ -107,7 +129,7 @@ JWKS_CACHE_SECONDS        300        validade do cache do JWKS
 JWKS_MIN_REFRESH_SECONDS  30         intervalo mínimo entre buscas por kid novo
 ```
 
-Com `AUTH_ENABLED=true`, a API não inicia se faltar emissor, audiência ou JWKS, ou se houver algoritmo inseguro. O serviço `api` do Compose usa o Keycloak: `OIDC_ISSUER=http://localhost:${KEYCLOAK_PORT}/realms/natal`, `OIDC_AUDIENCE=natal-api` e o JWKS pela rede interna (`http://keycloak:8080/realms/natal/protocol/openid-connect/certs`). Sem token válido, toda rota responde 401, exceto `/health`, e `/docs` e `/openapi.json` ficam fechados.
+Com `AUTH_ENABLED=true`, a API não inicia se faltar emissor, audiência ou JWKS, ou se houver algoritmo inseguro. O serviço `api` do Compose usa o Keycloak: `OIDC_ISSUER=http://localhost:${APISIX_PORT}/realms/natal`, `OIDC_AUDIENCE=natal-api` e o JWKS pela rede interna (`http://keycloak:8080/realms/natal/protocol/openid-connect/certs`). Sem token válido, toda rota responde 401, exceto `/health`, e `/docs` e `/openapi.json` ficam fechados.
 
 ### Testes
 
@@ -131,7 +153,7 @@ docker compose --profile test run --rm --build sim-tests
 
 O script usa o tenant `smoketest` e remove tudo o que cria. Ele verifica:
 
-- todos os serviços `healthy` e só o Grafana e o Keycloak com porta publicada em localhost;
+- todos os serviços `healthy` e só o APISIX e o Grafana com porta publicada em localhost;
 - 1000 PATCH no Orion-LD com 8 conexões simultâneas terminam sem erros de conexão e sem reinício do Orion-LD;
 - uma medição MQTT passa pela IoT Agent e chega ao Orion-LD;
 - uma assinatura leva o histórico do Orion-LD ao QuantumLeap e ao CrateDB;

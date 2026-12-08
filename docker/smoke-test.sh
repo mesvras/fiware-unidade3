@@ -62,7 +62,7 @@ for svc in $(docker compose config --services); do
   expect "$svc healthy" "$(docker compose ps --format '{{.Health}}' "$svc")" "healthy"
 done
 published=$(docker compose config --format json | json '[(name, p["host_ip"]) for name, s in d["services"].items() for p in s.get("ports", [])]')
-expect "só Grafana e Keycloak publicam porta em localhost" "$published" "[('grafana', '127.0.0.1'), ('keycloak', '127.0.0.1')]"
+expect "só APISIX e Grafana publicam porta em localhost" "$published" "[('apisix', '127.0.0.1'), ('grafana', '127.0.0.1')]"
 
 echo "== Orion-LD com requisições concorrentes"
 restarts() { docker inspect "$(docker compose ps -q orion)" --format '{{.RestartCount}}'; }
@@ -195,6 +195,21 @@ expect "consulta de eventos por janela de datas" "$(q --data-urlencode type=Even
 
 ids=$(python3 -I -c "import json, sys; print(json.dumps([e['id'] for e in json.load(open(sys.argv[1]))]))" "$WORK/batch.json")
 expect "remoção em lote" "$(orion -X POST http://localhost:1026/ngsi-ld/v1/entityOperations/delete -H 'Content-Type: application/json' -d "$ids" -o /dev/null -w '%{http_code}')" "204"
+
+echo "== APISIX (a partir do host)"
+gw() { curl -sS -m 20 --path-as-is -o /dev/null -w '%{http_code}' "$@"; }
+gateway=$(docker compose port apisix 9080)
+expect "saúde da API pelo gateway" "$(gw "http://$gateway/health")" "200"
+expect "API sem token pelo gateway" "$(gw "http://$gateway/v1/hotels")" "401"
+expect "discovery do realm natal" "$(gw "http://$gateway/realms/natal/.well-known/openid-configuration")" "200"
+blocked=""
+for path in /admin/ /admin/master/console/ /realms/master/.well-known/openid-configuration /internal/government/areas \
+            /docs /openapi.json /v1/../internal/government/areas "/v1/%2e%2e/internal/government/areas" \
+            "/v1/x/..%2f..%2finternal/government/areas" "/v1/..;/internal/government/areas" //internal/government/areas \
+            /realms/natal/../master/.well-known/openid-configuration /resources/../admin/master/console/; do
+  code=$(gw "http://$gateway$path"); case $code in 2*|3*) blocked="$blocked $path=$code";; esac
+done
+expect "caminhos internos fechados pelo gateway" "${blocked:-nenhum aberto}" "nenhum aberto"
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "RESULTADO: TUDO OK"; else echo "RESULTADO: $FAILS falha(s)"; fi
