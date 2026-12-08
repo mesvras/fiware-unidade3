@@ -3,42 +3,188 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistente de roteiros de Natal</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&amp;display=swap">
+<meta name="theme-color" content="#f7f2e8">
+<title>Roteiros de Natal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;700&amp;family=Alegreya+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="icon" href="selo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header>
-  <div class="brand">
-    <img src="selo.svg" alt="" width="48" height="48">
-    <div>
-      <h1>Assistente de roteiros</h1>
-      <p>Eventos, praias e restaurantes de Natal</p>
+<body data-view="home">
+<div class="app-shell">
+  <div class="content-shell">
+    <header class="site-header">
+      <a class="wordmark" href="#inicio" data-nav="home" aria-label="Roteiros de Natal, início">Roteiros de Natal<span class="wordmark-dot">.</span></a>
+      <nav class="desktop-nav" aria-label="Navegação principal">
+        <button type="button" data-nav="home" aria-current="page">Início</button>
+        <button type="button" data-nav="beaches">Praias</button>
+        <button type="button" data-nav="events">Eventos</button>
+        <button type="button" data-nav="restaurants">Restaurantes</button>
+        <button type="button" data-nav="plan">Meu roteiro <span id="saved-count" class="saved-count" hidden>0</span></button>
+      </nav>
+      <div class="header-end">
+        <span id="local-date" class="local-date"></span>
+        <button type="button" id="assistant-launch" data-nav="assistant" class="assistant-launch">Assistente</button>
+        <button type="button" id="profile-nav" data-nav="profile" class="profile-nav" aria-label="Perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg><span>Perfil</span></button>
+        <button type="button" id="sair" class="text-button">Sair</button>
+      </div>
+    </header>
+
+    <main id="conteudo">
+      <section id="home-view" class="home-view" aria-labelledby="home-heading">
+        <div class="home-hero" id="inicio">
+          <div class="home-hero-copy">
+            <h1 id="home-heading">Natal, no seu ritmo.</h1>
+            <p>Praias, agenda e bons lugares para comer.</p>
+            <div class="home-actions">
+              <button type="button" class="primary-button" data-nav="beaches">Ver praias <span aria-hidden="true">↗</span></button>
+              <button type="button" class="outline-button" data-nav="assistant">Pedir roteiro</button>
+            </div>
+          </div>
+          <div id="home-slideshow" class="home-slideshow" role="region" aria-roledescription="carrossel" aria-label="Retratos de Natal" aria-live="off">
+            <figure class="home-slide is-active">
+              <img src="assets/natal/morro-careca.jpg" alt="Praia de Ponta Negra e Morro do Careca em Natal" width="1024" height="689" decoding="async" fetchpriority="high">
+              <figcaption><strong>Ponta Negra</strong><span>Foto: <a href="https://commons.wikimedia.org/wiki/File:Morro_do_Careca_Natal_Brasil.jpg" target="_blank" rel="noopener noreferrer">Ricardo Ribeiro Campos</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></span></figcaption>
+            </figure>
+            <figure class="home-slide" aria-hidden="true" inert>
+              <img src="assets/natal/forte-reis-magos-sunset.jpg" alt="Forte dos Reis Magos ao entardecer" width="1280" height="767" decoding="async">
+              <figcaption><strong>Forte dos Reis Magos</strong><span>Foto: <a href="https://commons.wikimedia.org/wiki/File:Natal_-_Forte_dos_Reis_Magos.jpg" target="_blank" rel="noopener noreferrer">DlauriniJr</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></span></figcaption>
+            </figure>
+            <figure class="home-slide" aria-hidden="true" inert>
+              <img src="assets/natal/ponta-negra.jpg" alt="Orla de Ponta Negra iluminada à noite" width="1280" height="857" decoding="async">
+              <figcaption><strong>Ponta Negra à noite</strong><span>Foto: <a href="https://commons.wikimedia.org/wiki/File:Natal_RN_Brasil_-_Ponta_Negra.jpg" target="_blank" rel="noopener noreferrer">Beraldo Leal</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></span></figcaption>
+            </figure>
+            <div class="home-slide-controls" aria-label="Controles das fotos">
+              <span id="home-slide-count">1 / 3</span>
+              <button type="button" id="home-slide-previous" aria-label="Foto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+              <button type="button" id="home-slide-next" aria-label="Próxima foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+              <button type="button" id="home-slide-toggle" aria-pressed="false">Pausar</button>
+            </div>
+          </div>
+        </div>
+        <div class="home-summary-heading">
+          <h2>Por onde vamos?</h2>
+        </div>
+        <div class="home-card-grid" aria-live="polite">
+          <button type="button" class="home-card" data-nav="beaches">
+            <span class="home-card-title">Praias</span>
+            <strong id="home-beaches-value">Consultando praias…</strong><span id="home-beaches-detail" class="home-card-detail">Condições de banho e séries históricas.</span>
+            <span class="home-card-link" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M8 5h11v11"/></svg></span>
+          </button>
+          <button type="button" class="home-card" data-nav="events">
+            <span class="home-card-title">Eventos</span>
+            <strong id="home-events-value">Buscando eventos…</strong><span id="home-events-detail" class="home-card-detail">O que acontece nos próximos dias.</span>
+            <span class="home-card-link" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M8 5h11v11"/></svg></span>
+          </button>
+          <button type="button" class="home-card" data-nav="restaurants">
+            <span class="home-card-title">Restaurantes</span>
+            <strong id="home-restaurants-value">Buscando restaurantes…</strong><span id="home-restaurants-detail" class="home-card-detail">Lugares cadastrados para sua próxima refeição.</span>
+            <span class="home-card-link" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M8 5h11v11"/></svg></span>
+          </button>
+        </div>
+        <div class="home-plan-callout">
+          <h2>Seu roteiro toma forma aqui.</h2>
+          <button type="button" class="outline-button" data-nav="plan">Abrir meu roteiro ↗</button>
+        </div>
+        <p class="data-note">Os registros podem incluir dados de demonstração.</p>
+      </section>
+
+      <section id="beaches-view" class="category-view" aria-labelledby="beaches-heading" hidden>
+        <div class="page-heading"><h1 id="beaches-heading">Praias de Natal.</h1><p>Condições de banho e histórico dos sensores.</p></div>
+        <section class="section beaches-section" id="praias">
+          <div class="section-controls">
+            <button type="button" class="quiet-button" data-refresh="beaches">Atualizar dados <span aria-hidden="true">↗</span></button>
+          </div>
+          <div id="beach-panel" class="beach-panel" aria-live="polite"><p class="loading-copy">Consultando condições de banho…</p></div>
+          <div class="beach-history">
+            <div class="history-heading">
+              <div><h2>Medições de água e chuva</h2><p class="history-source">FIWARE · QuantumLeap</p>
+                <p id="history-beach">Selecione uma praia para ver o histórico dos sensores.</p></div>
+              <div class="segmented" aria-label="Período do histórico">
+                <button type="button" data-history-hours="24" aria-pressed="true">24 horas</button>
+                <button type="button" data-history-hours="96" aria-pressed="false">4 dias</button>
+              </div>
+            </div>
+            <div id="beach-history-content" aria-live="polite"><p class="loading-copy">Carregando séries históricas…</p></div>
+            <p class="history-caveat">Medições de sensores não são laudos oficiais de balneabilidade.</p>
+          </div>
+        </section>
+        <p class="data-note">Estimativas de sensores não liberam o banho. Consulte o laudo oficial vigente.</p>
+      </section>
+
+      <section id="events-view" class="category-view" aria-labelledby="events-heading" hidden>
+        <div class="page-heading"><h1 id="events-heading">Agenda de Natal.</h1><p>O que acontece nos próximos dias.</p></div>
+        <section class="section" id="eventos">
+          <div class="section-controls">
+            <div id="event-filters" class="segmented" aria-label="Filtrar eventos"></div>
+          </div>
+          <div id="event-list" class="event-grid" aria-live="polite"><p class="loading-copy">Buscando eventos…</p></div>
+        </section>
+      </section>
+
+      <section id="restaurants-view" class="category-view" aria-labelledby="restaurants-heading" hidden>
+        <div class="page-heading"><h1 id="restaurants-heading">À mesa em Natal.</h1><p>Encontre um lugar para comer.</p></div>
+        <section class="section" id="restaurantes">
+          <div class="section-controls">
+            <div class="segmented" aria-label="Filtrar restaurantes">
+              <button type="button" data-food-filter="open" aria-pressed="false">Abertos agora</button>
+              <button type="button" data-food-filter="all" aria-pressed="true">Todos</button>
+            </div>
+          </div>
+          <div id="restaurant-list" class="restaurant-grid" aria-live="polite"><p class="loading-copy">Buscando restaurantes…</p></div>
+        </section>
+        <p class="data-note">Horários e disponibilidade podem mudar. Confirme com o estabelecimento.</p>
+      </section>
+
+      <section id="plan-view" class="plan-view" aria-labelledby="plan-heading" hidden>
+        <div class="page-heading plan-heading">
+          <h1 id="plan-heading">Meu roteiro</h1>
+          <p id="plan-subtitle">Sugestões e lugares guardados.</p>
+        </div>
+        <div id="plan-content"></div>
+      </section>
+
+      <section id="profile-view" class="profile-view" aria-labelledby="profile-heading" hidden>
+        <div class="page-heading"><h1 id="profile-heading">Seu perfil.</h1></div>
+        <div id="profile-content" class="profile-content" aria-live="polite">
+          <p class="loading-copy">Carregando seus dados…</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <aside id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <div class="assistant-header">
+      <h2 id="assistant-heading">Assistente de roteiros</h2>
+      <div class="assistant-header-actions"><button type="button" id="nova" class="text-button">Nova conversa</button><button type="button" id="assistant-toggle" class="assistant-collapse" aria-label="Recolher assistente" aria-controls="assistant" aria-expanded="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button></div>
     </div>
-  </div>
-  <div class="actions">
-    <button type="button" id="nova" class="outline">Nova conversa</button>
-    <button type="button" id="sair" class="outline">Sair</button>
-  </div>
-</header>
+    <div id="historico" class="chat-history" aria-label="Histórico da conversa" role="log" aria-live="polite" aria-relevant="additions">
+      <div id="mensagens"></div>
+    </div>
+    <div class="assistant-footer">
+      <form id="formulario">
+        <label for="mensagem" class="sr-only">Mensagem para o assistente</label>
+        <input id="mensagem" type="text" autocomplete="off" maxlength="1000" placeholder="Escreva sua pergunta…">
+        <button type="submit" id="enviar" aria-label="Enviar mensagem">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg>
+        </button>
+      </form>
+    </div>
+  </aside>
+</div>
+<button type="button" id="assistant-reopen" class="assistant-reopen" aria-controls="assistant" aria-expanded="false" hidden>Abrir assistente</button>
 
-<main id="historico" aria-label="Histórico da conversa" aria-live="polite">
-  <div id="mensagens" class="column"></div>
-</main>
-
-<footer>
-  <form id="formulario" class="column">
-    <label for="mensagem" class="sr-only">Mensagem para o assistente</label>
-    <input id="mensagem" type="text" autocomplete="off" maxlength="1000" placeholder="Pergunte sobre praias, eventos ou onde comer…">
-    <button type="submit" id="enviar" aria-label="Enviar mensagem">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-    </button>
-  </form>
-  <p class="note">As respostas usam os dados publicados na plataforma. Confirme horários antes de sair.</p>
-</footer>
+<nav class="mobile-nav" aria-label="Navegação móvel">
+  <button type="button" data-nav="home" aria-current="page">Início</button>
+  <button type="button" data-nav="beaches">Praias</button>
+  <button type="button" data-nav="events">Eventos</button>
+  <button type="button" data-nav="restaurants">Comer</button>
+  <button type="button" data-nav="plan">Roteiro</button>
+</nav>
 
 <script src="auth.js"></script>
+<script src="dashboard.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

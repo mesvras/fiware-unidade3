@@ -1,5 +1,5 @@
-const GREETING = "Olá! Eu monto roteiros por Natal com base nos eventos, na balneabilidade das praias e nos restaurantes abertos cadastrados na plataforma. Quantos dias você vai ficar e o que gosta de fazer?";
-const SUGGESTIONS = ["Roteiro de 3 dias", "Praias próprias para banho hoje", "Eventos neste fim de semana", "Restaurantes abertos agora"];
+const GREETING = "Por onde vamos hoje?";
+const SUGGESTIONS = ["Roteiro de 3 dias", "Praias para visitar hoje", "Eventos neste fim de semana", "Restaurantes abertos agora"];
 const MAX_MESSAGES = 10;
 const MAX_LENGTH = 1000;
 const KINDS = { hotel: "Hotel", restaurant: "Restaurante", bar: "Bar", event: "Evento", beach: "Praia" };
@@ -76,7 +76,13 @@ function sourceRow(source) {
 function bot(text, data, failed) {
   const block = element("div", failed ? "bot error" : "bot");
   block.append(element("p", "bubble", text));
-  if (data?.itinerary) block.append(...itineraryCards(data.itinerary));
+  if (data?.itinerary) {
+    block.append(...itineraryCards(data.itinerary));
+    const open = element("button", "chat-plan-link", "Abrir roteiro completo ↗");
+    open.type = "button";
+    open.addEventListener("click", () => Dashboard.navigate("plan"));
+    block.append(open);
+  }
   if (data?.sources?.length) block.append(disclosure("Fontes consultadas", data.sources.map(sourceRow)));
   if (data?.caveats?.length) block.append(disclosure("Ressalvas", data.caveats.map(c => element("li", "", c))));
   return append(block);
@@ -153,6 +159,7 @@ async function ask(raw) {
     const data = await response.json();
     if (current !== generation) return;
     conversation = [...messages, { role: "assistant", content: data.reply.slice(0, MAX_LENGTH) }];
+    if (data.itinerary) Dashboard.setItinerary(data.itinerary);
     bot(data.reply, data);
   } catch {
     if (current === generation) bot("Sem conexão com a plataforma. Tente de novo.", null, true);
@@ -169,4 +176,5 @@ document.getElementById("formulario").addEventListener("submit", event => {
 document.getElementById("nova").addEventListener("click", reset);
 document.getElementById("sair").addEventListener("click", Auth.logout);
 
-Auth.start().then(reset);
+window.Assistant = { ask };
+Auth.start().then(() => { Dashboard.start(); reset(); });

@@ -15,7 +15,7 @@ const Auth = (() => {
     store.setItem("pkce", JSON.stringify({ verifier, state }));
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
     location.assign(`${base}/auth?` + new URLSearchParams({
-      client_id: client, redirect_uri: home, response_type: "code", scope: "openid", state,
+      client_id: client, redirect_uri: home, response_type: "code", scope: "openid profile email", state,
       code_challenge: encode(new Uint8Array(digest)), code_challenge_method: "S256",
     }));
     return new Promise(() => {});
@@ -56,6 +56,28 @@ const Auth = (() => {
     return login();
   }
 
+  function claims(jwt) {
+    if (!jwt) return {};
+    try {
+      const part = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const bytes = Uint8Array.from(atob(part), character => character.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      return {};
+    }
+  }
+
+  async function profile() {
+    const access = await token();
+    const current = tokens();
+    const fallback = { ...claims(current?.access), ...claims(current?.id) };
+    try {
+      const response = await fetch(`${base}/userinfo`, { headers: { Authorization: `Bearer ${access}` } });
+      if (response.ok) return { ...fallback, ...await response.json() };
+    } catch { /* Os dados do token ainda podem ser exibidos. */ }
+    return fallback;
+  }
+
   function logout() {
     const current = tokens();
     store.clear();
@@ -64,5 +86,5 @@ const Auth = (() => {
     }));
   }
 
-  return { start, token, logout, forget: () => store.removeItem("tokens"), login };
+  return { start, token, profile, logout, forget: () => store.removeItem("tokens"), login };
 })();

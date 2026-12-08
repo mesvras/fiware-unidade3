@@ -127,12 +127,15 @@ Rota                                              Modelo NGSI-LD                
 /v1/restaurants, /v1/bars                         PointOfInterest (category)      bares-restaurantes
 /v1/events                                        Event                           produtor-cultural
 /v1/beaches                                       Beach                           gestor-governo
+/v1/beaches/{praia}/history                       Beach + QuantumLeap (leitura)  só leitura
 /v1/bathing-reports                               BathingReport                   gestor-governo
 /v1/bathing-status                                BathingStatus calculado         só leitura
 /v1/sampling-points, /v1/weather-stations         PointOfInterest (category)      gestor-governo
 ```
 
 As rotas aceitam e devolvem um formato JSON simplificado; `?format=normalized` devolve NGSI-LD. `POST /v1/bathing-reports` recebe `id` no formato `<praia>:<laudo>`; `GET /v1/bathing-reports/{id}` consulta um laudo e `GET /v1/bathing-reports?beach=<praia>` filtra a lista. A rota de estado oferece `GET /v1/bathing-status` e `GET /v1/bathing-status/{praia}`, calculados na consulta. Toda rota exige token, exceto `/health`. Escrita exige o papel do recurso, e alteração e remoção exigem ser o dono do registro.
+
+`GET /v1/beaches/{praia}/history?hours=24` (até 96 horas) relaciona a praia aos pontos de coleta e à estação meteorológica no Orion-LD e lê as séries `WaterQualityObserved` e `WeatherObserved` no QuantumLeap. A resposta usa `dateObserved`, separa as medições por ponto e não classifica a água como própria para banho. O painel do turista exibe turbidez, salinidade e chuva, com acesso aos valores individuais. Na carga de demonstração, o simulador publica inicialmente oito horas de água e 96 horas de chuva; a série cresce enquanto o simulador contínuo está em execução.
 
 Para validar os modelos de dados:
 
