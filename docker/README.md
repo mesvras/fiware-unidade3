@@ -28,6 +28,36 @@ A ocupação hoteleira é **estimada** como `totalUnits - availableUnits`; tipos
 
 As consultas tabulares internas ficam em `/internal/government/{areas,hotels,restaurants,events,bathing}`. Elas seguem a autenticação global da API; no Compose atual, `AUTH_ENABLED=false`. O Grafana consulta essas rotas somente pela rede interna.
 
+## Keycloak
+
+O Keycloak é o provedor de identidade. Ele publica a interface só em `127.0.0.1:8180` (`KEYCLOAK_PORT`) e guarda os dados em um PostgreSQL próprio, na rede interna. Na primeira subida, ele importa o realm `natal` de `keycloak/natal-realm.json`. O arquivo só é lido quando o realm não existe: para aplicar uma mudança nele, apague o volume `keycloak-db-data` e suba a stack de novo.
+
+O realm define:
+
+- os sete papéis da matriz da API; `turista` é papel padrão de todo usuário cadastrado;
+- cadastro e login por usuário ou e-mail e senha, sem verificação de e-mail e sem provedor externo;
+- proteção contra força bruta: depois de 5 senhas erradas, a conta fica bloqueada por 1 minuto, com espera crescente até 15 minutos;
+- o atributo `owner_id`, editável só pelo administrador, que vira a claim `owner_id` do token;
+- a audiência `natal-api` em todos os tokens.
+
+```
+Client            Tipo                                   Uso
+----------------  -------------------------------------  -----------------------------------------
+natal-web         público, código de autorização e PKCE  aplicações web; redirecionamento para
+                  (S256)                                 localhost:3000 e localhost:5173
+natal-simulators  confidencial, client_credentials       simuladores; papel fonte-dados e
+                                                         owner_id dev-owner
+natal-grafana     confidencial, client_credentials       Grafana; papel analista-governo
+```
+
+Os segredos dos clients confidenciais e a senha do administrador vêm do `.env` (`KEYCLOAK_*`). Sem `.env`, o Compose usa valores fixos de desenvolvimento, conhecidos por estarem no repositório. Esses valores só são lidos na primeira subida: depois dela, mudar o `.env` não troca a senha do administrador nem os segredos dos clients. Para trocá-los, use o console de administração ou apague o volume `keycloak-db-data`. O console de administração fica em `http://localhost:8180/admin`, com `KEYCLOAK_ADMIN_USER` e `KEYCLOAK_ADMIN_PASSWORD`.
+
+Todo token sai com `iss` igual a `http://localhost:8180/realms/natal`, inclusive os pedidos pela rede interna (`http://keycloak:8080`). `KC_HOSTNAME` fixa o endereço público, e o backchannel dinâmico deixa os serviços internos buscarem tokens e chaves pelo nome `keycloak`.
+
+**Usuário de demonstração.** O realm cria o usuário `demo`, senha `demo` (e-mail `demo@natal.local`), com os papéis `gestor-governo`, `analista-governo` e `turista` e `owner_id` igual a `dev-owner`, o dono dos registros dos simuladores. A senha é fraca de propósito. Remova esse usuário do arquivo do realm em qualquer instalação que não seja de demonstração.
+
+Os testes do realm ficam em `api/tests/test_keycloak.py` e rodam com os demais testes da API (`api-tests`).
+
 ## API da plataforma
 
 O serviço `api` é construído a partir de `api/Dockerfile`, com o repositório como contexto de build, porque a imagem inclui `pkg/` (schemas e `spec.py`). A API roda sem root, na porta 8000, sem publicar porta no host. Ela participa da rede interna de dados e da rede `llm_egress`, usada para acessar o provedor HTTPS quando `ANALYSIS_LLM_*` está configurado. A variável `API_TENANT` define o tenant NGSI-LD; vazia, usa o tenant padrão. A API usa uma só conexão com o Orion-LD (`ORION_MAX_CONNECTIONS`, padrão 1) e põe as requisições em fila; veja "Requisições simultâneas ao Orion-LD" abaixo. A análise LLM limita solicitações, tentativas HTTP ao provedor e concorrência com `ANALYSIS_REQUESTS_PER_MINUTE`, `ANALYSIS_PROVIDER_CALLS_PER_MINUTE` e `ANALYSIS_MAX_INFLIGHT`. A detecção de lacunas usa `ANALYSIS_WATER_CADENCE_MINUTES` e `ANALYSIS_WEATHER_CADENCE_MINUTES` (60 por padrão); veja `api/ANALYSIS.md` para o contrato e o endpoint de métricas.
@@ -101,7 +131,7 @@ docker compose --profile test run --rm --build sim-tests
 
 O script usa o tenant `smoketest` e remove tudo o que cria. Ele verifica:
 
-- todos os serviços `healthy` e só o Grafana com porta publicada em localhost;
+- todos os serviços `healthy` e só o Grafana e o Keycloak com porta publicada em localhost;
 - 1000 PATCH no Orion-LD com 8 conexões simultâneas terminam sem erros de conexão e sem reinício do Orion-LD;
 - uma medição MQTT passa pela IoT Agent e chega ao Orion-LD;
 - uma assinatura leva o histórico do Orion-LD ao QuantumLeap e ao CrateDB;
@@ -153,6 +183,8 @@ QL         orchestracities/quantumleap:1.0.0   QUANTUMLEAP_VERSION
 nginx      nginx:1.30.6-alpine                 NGINX_VERSION
 Grafana    grafana/grafana:12.2.5             GRAFANA_VERSION
 Infinity   yesoreyeram-infinity-datasource:4.1.8  fixo no Dockerfile
+Keycloak   quay.io/keycloak/keycloak:26.8.2   KEYCLOAK_VERSION
+Postgres   postgres:17.8-alpine               KEYCLOAK_DB_VERSION
 ```
 
 O CrateDB exige `vm.max_map_count` de pelo menos 262144 no host (`sysctl vm.max_map_count`). O heap do CrateDB é definido por `CRATE_HEAP_SIZE` (padrão `1g`).

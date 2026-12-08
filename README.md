@@ -27,7 +27,7 @@ Os dados são simulados. Os simuladores geram dados realistas e os enviam pela A
 
 ## Arquitetura
 
-Nesta etapa, apenas o Grafana publica uma porta em localhost. Keycloak e APISIX ainda não foram implementados; os demais componentes executam em rede interna.
+Nesta etapa, apenas o Grafana e o Keycloak publicam portas em localhost. O APISIX ainda não foi implementado; os demais componentes executam em rede interna.
 
 ```
 EXTERNO      Governo · Clientes de API · Turista · Google (login social)
@@ -113,7 +113,7 @@ Testes da API (unitários, de contrato e de autenticação):
 docker compose --profile test run --rm --build api-tests
 ```
 
-Keycloak e APISIX ainda não estão na stack. Até o Keycloak existir, o serviço `api` do Compose roda com a autenticação desligada (`AUTH_ENABLED=false`), e o perfil `test` usa um provedor de identidade de teste.
+O Keycloak (`http://localhost:8180`) traz o realm `natal` e o usuário de demonstração `demo`, senha `demo`; detalhes em [`docker/README.md`](docker/README.md#keycloak). Por enquanto, o serviço `api` do Compose ainda roda com a autenticação desligada (`AUTH_ENABLED=false`), e o perfil `test` usa um provedor de identidade de teste. O APISIX ainda não está na stack.
 
 ### Rotas da API
 
