@@ -10,7 +10,7 @@ from .analysis_runtime import AnalysisRuntime
 from .config import settings
 from .orion import Orion, OrionUnavailable
 from .quantumleap import QuantumLeap
-from .routers import analysis, availability, bathing_reports, bathing_status, beaches, events, government, hotels, stations, venues
+from .routers import analysis, availability, itineraries, bathing_reports, bathing_status, beaches, events, government, hotels, stations, venues
 
 class StripQuery(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
@@ -36,6 +36,7 @@ ROUTES = (
     (stations.weather_stations, [writer("gestor-governo", MACHINE)]),
     (government.router, [restricted(*GOVERNMENT)]),
     (analysis.router, [restricted(*GOVERNMENT)]),
+    (itineraries.router, [restricted(*itineraries.ALLOWED)]),
 )
 
 
@@ -59,6 +60,9 @@ docs = {} if not settings.auth_enabled else {"docs_url": None, "redoc_url": None
 app = FastAPI(title="API da plataforma de turismo e cultura de Natal", version="0.1.0", lifespan=lifespan, **docs)
 app.state.analysis_runtime = AnalysisRuntime(settings.analysis_requests_per_minute, settings.analysis_max_inflight,
                                              settings.analysis_provider_calls_per_minute)
+app.state.itinerary_runtime = AnalysisRuntime(settings.itinerary_requests_per_minute, settings.itinerary_max_inflight,
+                                              settings.itinerary_provider_calls_per_minute)
+app.state.itinerary_quota = itineraries.UserQuota(settings.itinerary_user_messages_per_hour)
 errors.register(app)
 for router, checks in ROUTES:
     app.include_router(router, dependencies=[Depends(authenticate), Depends(restricted(*ROLES)), *map(Depends, checks)])

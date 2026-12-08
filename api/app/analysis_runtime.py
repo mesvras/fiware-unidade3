@@ -76,5 +76,5 @@ class AnalysisRuntime:
                     "inflight": self.inflight,
                     "outcomes": {name: self.outcomes[name] for name in (
                         "success", "no_data", "provider_unavailable", "invalid_response",
-                        "context_error", "internal_error", "rate_limited", "busy", "cancelled")},
+                        "context_error", "internal_error", "rate_limited", "busy", "cancelled", "user_quota")},
                     "durationSecondsTotal": round(self.duration_seconds, 3)}

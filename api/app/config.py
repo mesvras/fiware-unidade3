@@ -46,6 +46,11 @@ class Settings:
     analysis_max_inflight: int = int(os.environ.get("ANALYSIS_MAX_INFLIGHT", "2"))
     analysis_water_cadence_minutes: int = int(os.environ.get("ANALYSIS_WATER_CADENCE_MINUTES", "60"))
     analysis_weather_cadence_minutes: int = int(os.environ.get("ANALYSIS_WEATHER_CADENCE_MINUTES", "60"))
+    itinerary_llm_max_tokens: int = int(os.environ.get("ITINERARY_LLM_MAX_TOKENS", "1500"))
+    itinerary_requests_per_minute: int = int(os.environ.get("ITINERARY_REQUESTS_PER_MINUTE", "20"))
+    itinerary_provider_calls_per_minute: int = int(os.environ.get("ITINERARY_PROVIDER_CALLS_PER_MINUTE", "40"))
+    itinerary_max_inflight: int = int(os.environ.get("ITINERARY_MAX_INFLIGHT", "2"))
+    itinerary_user_messages_per_hour: int = int(os.environ.get("ITINERARY_USER_MESSAGES_PER_HOUR", "20"))
 
     def problems(self) -> list[str]:
         if self.analysis_max_records < 1 or self.analysis_max_records > 2000:
@@ -55,6 +60,11 @@ class Settings:
         if min(self.analysis_requests_per_minute, self.analysis_provider_calls_per_minute,
                self.analysis_max_inflight) < 1:
             return ["limites de requisições, chamadas ao provedor e concorrência da análise devem ser positivos"]
+        if not 300 <= self.itinerary_llm_max_tokens <= 4000:
+            return ["ITINERARY_LLM_MAX_TOKENS deve ficar entre 300 e 4000"]
+        if min(self.itinerary_requests_per_minute, self.itinerary_provider_calls_per_minute,
+               self.itinerary_max_inflight, self.itinerary_user_messages_per_hour) < 1:
+            return ["limites do assistente de roteiros devem ser positivos"]
         if min(self.analysis_water_cadence_minutes, self.analysis_weather_cadence_minutes) < 1:
             return ["cadências esperadas das séries históricas devem ser positivas"]
         if self.analysis_llm_url and (not self.analysis_llm_key or not self.analysis_llm_model or not self.analysis_llm_url.startswith("https://")):

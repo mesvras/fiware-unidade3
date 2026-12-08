@@ -156,6 +156,8 @@ Comandos, volumes e variáveis estão em [`simulators/README.md`](simulators/REA
 
 A API oferece `POST /v1/analysis/context` para medições e agregados numéricos e `POST /v1/analysis` para interpretação com evidências. O provedor é opcional; configuração, contrato, limites e dependências estão em [`api/ANALYSIS.md`](api/ANALYSIS.md).
 
+O assistente de roteiros (`POST /v1/itineraries/chat`) conversa com o turista e monta roteiros e sugestões com os dados da plataforma, citando os registros usados. Contrato, cota por usuário e configuração estão em [`api/ITINERARIES.md`](api/ITINERARIES.md).
+
 Com a stack e as medições simuladas carregadas, abra [a análise histórica no Grafana](http://localhost:3000/d/natal-analysis) ou siga o link no painel do governo. Defina `API_TENANT=natal` e `ANALYSIS_LLM_URL`, `ANALYSIS_LLM_KEY`, `ANALYSIS_LLM_MODEL` em `docker/.env` antes de iniciar a stack; a atualização automática do painel de IA fica desligada.
 
 ## Segurança e privacidade
