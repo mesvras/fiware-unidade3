@@ -6,7 +6,7 @@ Plataforma baseada em FIWARE que reúne, dados de hospedagem, restaurantes, even
 
 - **Governo** acompanha, em um painel próprio, a disponibilidade e a ocupação de hotéis e restaurantes, a agenda de eventos e o estado de banho de cada praia. Pode utilizar da inteligência fornecida pela plataforma para tomar decisões de incentivo aos setores da cultura e do turismo. 
 - **Prestadores** (hotelaria, bares e restaurantes, produtores culturais) mantêm os próprios dados pela API. Podem dar visibilidade aos seus trabalhos e negócios que movimentam e dão vida à cena cultural e de turismo de Natal.
-- **Turistas** entram por cadastro ou login social e podem montar seus roteiros de turismo e se informar dos eventos e pontos de interesse disponíveis e mais procurados da cidade, através de uma interface possibilitada via LLM.
+- **Turistas** entram por cadastro com e-mail e senha e podem montar seus roteiros de turismo e se informar dos eventos e pontos de interesse disponíveis e mais procurados da cidade, através de uma interface possibilitada via LLM.
 
 A plataforma gera roteiros e responde consultas informações como disponibilidade e informaoes de contato, não realiza reservas nem pagamentos.
  
@@ -30,7 +30,7 @@ Os dados são simulados. Os simuladores geram dados realistas e os enviam pela A
 Nesta etapa, apenas o Grafana e o Keycloak publicam portas em localhost. O APISIX ainda não foi implementado; os demais componentes executam em rede interna.
 
 ```
-EXTERNO      Governo · Clientes de API · Turista · Google (login social)
+EXTERNO      Governo · Clientes de API · Turista
                 |
 PERÍMETRO    Keycloak (identidade, papéis) · APISIX (gateway, valida JWT e papel) · Grafana (painel do governo)
                 |
@@ -53,12 +53,12 @@ QuantumLeap          grava o histórico das entidades no CrateDB
 CrateDB              série temporal (precipitação acumulada, tendências)
 API da plataforma    cadastro e consulta, validação de esquema e do dono do registro
 Serviço de roteiros  chat do turista; consulta a API e chama a LLM externa
-Keycloak             provedor de identidade (OIDC/OAuth2), papéis, login Google
+Keycloak             provedor de identidade (OIDC/OAuth2), papéis, cadastro e login
 APISIX               gateway: valida o JWT, autoriza por papel e rota, limita requisições
 Grafana              painel de gestão do governo
 ```
 
-Keycloak e APISIX não são Generic Enablers do FIWARE, mas foram escolhidos no lugar de Keyrock, e APISIX no lugar de Wilma, pelo login social, pela maior granularidade nos recursos de autorização e por serem mais usados fora do ecossistema FIWARE.
+Keycloak e APISIX não são Generic Enablers do FIWARE, mas foram escolhidos no lugar de Keyrock, e APISIX no lugar de Wilma, pela maior granularidade nos recursos de autorização e por serem mais usados fora do ecossistema FIWARE.
 
 ## Perfis de acesso
 
@@ -162,7 +162,7 @@ Com a stack e as medições simuladas carregadas, abra [a análise histórica no
 
 - Apenas o perímetro é exposto; o acesso direto aos serviços internos é bloqueado.
 - A API é a única que escreve no Orion-LD.
-- Cadastro de turista com verificação de e-mail, proteção contra força bruta e limite de uso por usuário.
+- Cadastro de turista por e-mail e senha, sem verificação de e-mail, com bloqueio temporário após senhas erradas.
 - Nenhum identificador do usuário é enviado ao provedor de LLM.
 - Textos cadastrados por terceiros (nome e descrição de hotéis, restaurantes e eventos) devem ser tratados como entrada não confiável pela LLM, por causa de injeção de prompt.
 - O modelo de hospedagem não guarda hóspedes nem reservas, o que reduz a exposição de dados pessoais (LGPD).

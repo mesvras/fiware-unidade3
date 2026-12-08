@@ -20,7 +20,7 @@ Decisões de escopo:
 - Dados simulados e realistas, enviados pela API no mesmo formato que um prestador usaria.
 - A plataforma só responde consultas de disponibilidade; não há reserva. Guardar disponibilidade agregada.
 - A balneabilidade aceita dois formatos de fonte (laudo e estimativa) e consolida em um estado por praia. Laudo válido prevalece; a estimativa não é laudo oficial.
-- O turista precisa logar: cadastro próprio ou conta Google.
+- O turista precisa logar, por cadastro próprio com e-mail e senha. O login Google foi retirado do escopo.
 - Portal de cadastro para prestadores e mapa do turista são itens opcionais ("nice to have").
 
 ## 2. Segurança: Keycloak e APISIX
@@ -44,8 +44,8 @@ Pontos de projeto:
 - As requisições do usuário chegam ao gateway no perímetro; ele valida o JWT (localmente, por JWKS) e autoriza por papel, rota e verbo. A validação local limita a revogação ao tempo de vida do token.
 - O gateway faz só controle grosso. As regras de controle de acesso são aplicadas pela API, validando uma claim do token com o campo `dataOwner` do registro.
 - Clientes: público com PKCE (web e mobile) e confidencial com `client_credentials` (simuladores e fontes de laudo).
-- Login Google exige e-mail verificado e não faz vínculo automático de contas.
-- Controle de abuso: verificação de e-mail, captcha, limite por usuário, cota de custo da LLM.
+- Login só por e-mail e senha, sem provedor externo e sem verificação de e-mail; o login Google e o captcha saíram do escopo.
+- Controle de abuso: bloqueio temporário após senhas erradas, limite por usuário, cota de custo da LLM.
 
 Papéis: turista, gestor de governo, analista de governo, hotelaria, bares e restaurantes, produtor cultural e fonte de dados (acesso de máquina).
 
@@ -54,7 +54,7 @@ Papéis: turista, gestor de governo, analista de governo, hotelaria, bares e res
 Apenas o perímetro é exposto. A API da plataforma é a única com permissão de escrita no Orion-LD.
 
 ```
-EXTERNO      Governo · Clientes de API · Turista · Google
+EXTERNO      Governo · Clientes de API · Turista
                 |
 PERÍMETRO    Keycloak · APISIX · Grafana
                 |
@@ -70,7 +70,6 @@ De                  Para               Protocolo / conteúdo
 Governo             Grafana            HTTPS
 Clientes de API     APISIX             JWT Bearer
 Turista             APISIX             JWT Bearer
-Google              Keycloak           OIDC
 APISIX              Keycloak           JWKS · UMA
 APISIX              API da plataforma  REST · JWT
 APISIX              Roteiros (LLM)     HTTPS · JWT
@@ -97,7 +96,7 @@ QuantumLeap          GE FIWARE                  histórico das entidades
 MongoDB              apoio do Orion-LD          armazenamento do estado atual
 CrateDB              apoio do QuantumLeap       série temporal
 Mosquitto            broker MQTT                transporte das medições
-Keycloak             fora do FIWARE             identidade, papéis, login Google
+Keycloak             fora do FIWARE             identidade, papéis, cadastro e login
 APISIX               fora do FIWARE             gateway e PEP
 Grafana              fora do FIWARE             painel do governo
 API da plataforma    própria                    cadastro, consulta, validação, consolidação
@@ -165,11 +164,9 @@ Aba "Product Backlog - Alternativa" da planilha de planejamento: 31 tarefas em t
 - Confirmar com os dados reais as unidades de turbidez (NTU) e salinidade (PSU).
 - Definir na TASK-10 qual `status` uma estimativa produz, os limiares de `availabilityLevel` e se a estimativa usa `WaterQualityPredicted` do SDM.
 - Na TASK-13, criar as tabelas do CrateDB com colunas `DOUBLE` antes da primeira notificação; o QuantumLeap fixa o tipo da coluna pelo primeiro valor e trunca decimais.
-- Na TASK-16, configurar o Keycloak para emitir `aud` igual a `natal-api`, a claim `owner_id` com o identificador da organização e os papéis do realm.
 - `cuisine` é texto livre e o filtro compara o valor exato; avaliar lista fechada ou padronização do texto. Os simuladores usam uma lista fixa em minúsculas.
 - Se a TASK-10 mudar o limiar de `availabilityLevel`, ajustar o `check restaurants` dos simuladores, que usa 70%.
 - Com 2 ou mais requisições simultâneas, o Orion-LD 1.12 às vezes falha na tradução dos termos pelo `@context` (atributo devolvido com o nome expandido, 404 ou 207 indevidos). A causa não foi identificada, e a versão em desenvolvimento tem o mesmo comportamento. Avaliar um relato ao projeto Orion-LD com um caso que reproduz o erro.
-- Depois da TASK-16, os simuladores devem obter token com `client_credentials`; hoje a API do Compose roda sem autenticação.
 
 ## 7. Decisões registradas
 
@@ -187,3 +184,6 @@ Aba "Product Backlog - Alternativa" da planilha de planejamento: 31 tarefas em t
 - O Orion-LD roda com o pool de threads HTTP desligado (`ORIONLD_TRQ_POOL_SIZE=0`, uma thread por conexão), porque o pool padrão da 1.12 corrompe requisições simultâneas e derruba o Orion-LD. A API usa uma só conexão com o Orion-LD (`ORION_MAX_CONNECTIONS=1`), por causa da falha residual descrita nos pontos em aberto.
 - Simuladores (TASK-06 a TASK-09 e laudos) em Python, em `simulators/`, como clientes da API: usam o formato simplificado e não acessam o Orion-LD. Geografia e nomes são fictícios, em cinco zonas de Natal compartilhadas por hotéis, restaurantes e bares. Os registros têm ids com prefixo `sim-` e ficam no tenant padrão. Os dados são reprodutíveis pela semente e pela data inicial, e o `seed` é idempotente. O alvo `reports` cadastra laudos para parte das praias, sem atualizar `BathingStatus`.
 - A categoria `conference` foi adicionada a `Event.category` como extensão do projeto, para congressos.
+- Keycloak 26 com PostgreSQL próprio (TASK-16). O realm `natal` vem de um arquivo importado na primeira subida. O login é por e-mail e senha, sem provedor externo e sem verificação de e-mail. `turista` é papel padrão, e a conta fica bloqueada por um tempo após senhas erradas. Os tokens levam a audiência `natal-api`, os papéis do realm e a claim `owner_id`. O usuário `demo` (senha `demo`) existe só para a demonstração.
+- A API exige token do Keycloak em todas as rotas, exceto `/health`. Simuladores e Grafana usam clients próprios com `client_credentials`; o login dos usuários do Grafana pelo Keycloak fica para depois.
+- A mitigação de injeção de prompt por dados de terceiros (TASK-25) saiu do escopo.

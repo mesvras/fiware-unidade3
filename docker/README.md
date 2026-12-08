@@ -64,7 +64,7 @@ O serviço `api` é construído a partir de `api/Dockerfile`, com o repositório
 
 ### Autenticação e autorização
 
-A API valida JWT emitidos pelo provedor OIDC (Keycloak, na TASK-16), seguindo o JWT Cheat Sheet e o API Security Top 10 da OWASP:
+A API valida JWT emitidos pelo provedor OIDC (o Keycloak da stack), seguindo o JWT Cheat Sheet e o API Security Top 10 da OWASP:
 
 - token só no cabeçalho `Authorization: Bearer`; assinatura validada com as chaves do JWKS configurado; os cabeçalhos `jku`, `x5u` e `jwk` do token são ignorados;
 - só algoritmos assimétricos (`OIDC_ALGORITHMS`, padrão `RS256`); `none` e `HS*` são recusados, inclusive na configuração;
