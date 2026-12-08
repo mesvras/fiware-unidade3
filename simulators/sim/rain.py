@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import math
 import random
 import time
 from datetime import UTC, datetime, timedelta
@@ -41,8 +42,13 @@ def generate(cfg: Config, station: dict, hour: datetime) -> dict:
     episode = random.Random(f"{cfg.seed}:rain:{station['id']}:{hour:%Y%m%d}:{hour.hour // 6}")
     wet = episode.random() < 0.30
     amount = round(rng.uniform(0.2, 9.0), 1) if wet and rng.random() < 0.75 else 0.0
+    air = random.Random(f"{cfg.seed}:air:{station['id']}:{hour:%Y%m%d%H}")
+    cycle = math.cos(2 * math.pi * ((hour.hour - 3) % 24 - 14) / 24)
+    temperature = 27 + 3 * cycle - (1.5 if wet else 0) + air.uniform(-0.5, 0.5)
+    humidity = 0.75 - 0.1 * cycle + (0.12 if wet else 0) + air.uniform(-0.03, 0.03)
     timestamp = hour.strftime("%Y-%m-%dT%H:%M:%SZ")
-    return {"p": amount, "d": timestamp, "i": 60}
+    return {"p": amount, "d": timestamp, "i": 60, "a": round(temperature, 1),
+            "u": round(min(0.98, max(0.4, humidity)), 2)}
 
 
 async def provision(cfg: Config, selected: list[dict]) -> None:
@@ -62,6 +68,8 @@ async def provision(cfg: Config, selected: list[dict]) -> None:
                                         {"object_id": "p", "name": "precipitation", "type": "Number"},
                                         {"object_id": "d", "name": "dateObserved", "type": "DateTime"},
                                         {"object_id": "i", "name": "precipitationIntervalMinutes", "type": "Number"},
+                                        {"object_id": "a", "name": "temperature", "type": "Number"},
+                                        {"object_id": "u", "name": "relativeHumidity", "type": "Number"},
                                     ], "static_attributes": [
                                         {"name": "location", "type": "GeoProperty",
                                          "value": {"type": "Point", "coordinates": station["location"]}},

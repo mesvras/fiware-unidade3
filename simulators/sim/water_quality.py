@@ -32,7 +32,12 @@ def generate(cfg: Config, point: dict, hour: datetime) -> dict:
     rng = random.Random(f"{cfg.seed}:water:{point['id']}:{hour:%Y%m%d%H}")
     turbidity = rng.choices((rng.randint(2, 9), rng.randint(10, 24), rng.randint(25, 35)),
                             weights=(7, 2, 1))[0]
-    return {"d": hour.strftime("%Y-%m-%dT%H:%M:%SZ"), "t": turbidity, "s": rng.randint(30, 37)}
+    salinity = rng.randint(30, 37)
+    murky = min(1.0, turbidity / 35)
+    return {"d": hour.strftime("%Y-%m-%dT%H:%M:%SZ"), "t": turbidity, "s": salinity,
+            "w": round(rng.uniform(26.5, 29.5), 1),
+            "h": round(rng.uniform(7.9, 8.3) - 0.3 * murky, 2),
+            "o": round(rng.uniform(6.0, 7.5) - 1.5 * murky, 1)}
 
 
 async def provision(cfg: Config, selected: list[dict]) -> None:
@@ -53,6 +58,9 @@ async def provision(cfg: Config, selected: list[dict]) -> None:
                                         {"object_id": "d", "name": "dateObserved", "type": "DateTime"},
                                         {"object_id": "t", "name": "turbidity", "type": "Number"},
                                         {"object_id": "s", "name": "salinity", "type": "Number"},
+                                        {"object_id": "w", "name": "temperature", "type": "Number"},
+                                        {"object_id": "h", "name": "pH", "type": "Number"},
+                                        {"object_id": "o", "name": "O2", "type": "Number"},
                                     ], "static_attributes": [
                                         {"name": "location", "type": "GeoProperty",
                                          "value": {"type": "Point", "coordinates": point["location"]}},

@@ -43,10 +43,10 @@ beaches       2 estações meteorológicas,       praias na orla, cada uma ligad
               por praia
 reports       3 laudos entre 6 praias          resultado oficial simulado e validade de 7 dias;
                                                 cada laudo referencia um ponto de coleta
-rain          96 horas por estação usada       chuva horária para todas as praias, via MQTT;
+rain          96 horas por estação usada       chuva, temperatura e umidade horárias, via MQTT;
                                                 cada estação atende suas praias vinculadas
-water         8 horas por ponto de coleta      turbidez e salinidade horárias para todos os pontos,
-                                                via MQTT
+water         8 horas por ponto de coleta      turbidez, salinidade, temperatura, pH e oxigênio
+                                                dissolvido horários para todos os pontos, via MQTT
 ```
 
 ### Zonas
@@ -88,11 +88,11 @@ O alvo `reports` escolhe praias alternadas, limitado à metade das praias e a `S
 
 ### Chuva
 
-O alvo `rain` provisiona um dispositivo por estação meteorológica usada por uma praia. Envia ao IoT Agent mensagens JSON por MQTT, com `precipitation` em mm com uma casa decimal, `dateObserved` em UTC e intervalo de 60 minutos. O `seed` publica as últimas 96 horas completas, inclusive períodos secos. O `run` publica uma nova observação a cada hora UTC; ciclos intermediários não duplicam a medição. O `check` verifica o provisionamento dos dispositivos. O Orion-LD notifica o QuantumLeap por uma assinatura provisionada pela stack Docker. O `observedAt` atribuído pelo IoT Agent corresponde à hora da ingestão; para consultar a chuva histórica gerada pelo `seed`, use o valor de `dateObserved`.
+O alvo `rain` provisiona um dispositivo por estação meteorológica usada por uma praia. Envia ao IoT Agent mensagens JSON por MQTT, com `precipitation` em mm com uma casa decimal, `temperature` em °C com ciclo diário, `relativeHumidity` como fração de 0 a 1, `dateObserved` em UTC e intervalo de 60 minutos. Horas de chuva ficam mais frias e úmidas. O `seed` publica as últimas 96 horas completas, inclusive períodos secos. O `run` publica uma nova observação a cada hora UTC; ciclos intermediários não duplicam a medição. O `check` verifica o provisionamento dos dispositivos. O Orion-LD notifica o QuantumLeap por uma assinatura provisionada pela stack Docker. O `observedAt` atribuído pelo IoT Agent corresponde à hora da ingestão; para consultar a chuva histórica gerada pelo `seed`, use o valor de `dateObserved`.
 
 ### Água
 
-O alvo `water` provisiona um dispositivo por ponto de coleta de cada praia. Publica `WaterQualityObserved` com `turbidity` em NTU, `salinity` em PSU e `dateObserved` em UTC. O IoT Agent mantém uma entidade corrente por ponto; o QuantumLeap guarda o histórico. O `seed` envia oito leituras horárias por ponto; o `run` publica uma por hora. A API escolhe a leitura mais recente entre todos os pontos da praia pelo `dateObserved` e verifica se ela é válida.
+O alvo `water` provisiona um dispositivo por ponto de coleta de cada praia. Publica `WaterQualityObserved` com `turbidity` em NTU, `salinity` em PSU, `temperature` em °C, `pH`, `O2` (oxigênio dissolvido) em mg/L e `dateObserved` em UTC. Água mais turva tem pH e oxigênio um pouco menores. O IoT Agent mantém uma entidade corrente por ponto; o QuantumLeap guarda o histórico. O `seed` envia oito leituras horárias por ponto; o `run` publica uma por hora. A API escolhe a leitura mais recente entre todos os pontos da praia pelo `dateObserved` e verifica se ela é válida.
 
 ## Variáveis
 

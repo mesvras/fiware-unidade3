@@ -22,6 +22,7 @@ def test_measurement_is_valid_and_deterministic():
     assert measurement["d"] == "2026-11-14T12:00:00Z"
     assert 0 <= measurement["t"] <= 35
     assert 30 <= measurement["s"] <= 37
+    assert 26.5 <= measurement["w"] <= 29.5 and 7.6 <= measurement["h"] <= 8.3 and 4.5 <= measurement["o"] <= 7.5
     assert measurement != water_quality.generate(replace(CFG, seed="outra"), point, hour)
 
 

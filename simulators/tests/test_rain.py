@@ -23,6 +23,13 @@ def test_hourly_measurement_has_time_and_station_metadata():
     assert measurement["d"] == "2026-11-14T12:00:00Z"
     assert measurement["i"] == 60
     assert isinstance(measurement["p"], float) and measurement["p"] >= 0
+    assert 22 <= measurement["a"] <= 31 and 0.4 <= measurement["u"] <= 0.98
+
+
+def test_air_temperature_follows_the_day():
+    station = rain.stations(CFG)[0]
+    day = [rain.generate(CFG, station, datetime(2026, 11, 14, h, tzinfo=UTC))["a"] for h in range(24)]
+    assert day[17] > day[7]
 
 
 def test_series_is_reproducible_and_has_dry_and_wet_hours():
