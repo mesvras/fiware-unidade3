@@ -31,7 +31,12 @@ function dayTitle(date) {
 }
 
 function itineraryCards(itinerary) {
-  return itinerary.days.map(day => {
+  const intro = element("div", "plan-intro");
+  intro.append(element("h2", "", itinerary.title));
+  if (itinerary.lodging) {
+    intro.append(element("p", "", itinerary.lodging.text));
+  }
+  const days = itinerary.days.map(day => {
     const card = element("section", "day");
     const items = element("ol");
     for (const item of day.items) {
@@ -41,9 +46,10 @@ function itineraryCards(itinerary) {
       row.append(element("time", "", item.time), text);
       items.append(row);
     }
-    card.append(element("h2", "", dayTitle(day.date)), items);
+    card.append(element("h3", "", dayTitle(day.date)), items);
     return card;
   });
+  return [intro, ...days];
 }
 
 function disclosure(title, rows) {

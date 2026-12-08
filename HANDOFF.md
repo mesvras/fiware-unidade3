@@ -35,8 +35,9 @@ docker compose --profile sim run --rm --build simulator seed all
 
 - Em 2026-12-08, `./smoke-test.sh` terminou com `RESULTADO: TUDO OK`; os 74 testes dos simuladores e os 290 testes da API passaram. `test_key_rotation_is_picked_up` passou duas vezes seguidas sem reiniciar o `test-idp`, após usar uma chave inédita por execução.
 - `simulator check all` passou por completo após as mudanças nos sensores, incluindo o provisionamento das 2 estações de chuva e dos 12 pontos de água.
-- No navegador foram conferidos o login, um roteiro e a pergunta sobre praias. Os cartões de roteiro após os últimos ajustes (roteiro pedido à noite, rolagem, título do dia) não foram conferidos na página.
-- Faltam testes no navegador de: sair, renovação do token, cadastro de usuário, telas estreitas e as outras sugestões rápidas.
+- No navegador foram conferidos o login, a saída, as quatro sugestões rápidas, as fontes consultadas, os cartões de um roteiro de três dias e a rolagem da conversa. A página agora mostra também o título e a hospedagem recebidos da API.
+- Em 390 px e 320 px, a página manteve a largura do documento igual à do viewport, o rodapé acessível e botões com pelo menos 44 px de altura. A tela de cadastro abriu corretamente em largura móvel. Uma conta temporária foi criada pelo formulário no navegador, entrou no assistente e recebeu uma resposta; após sair, a conta foi removida do Keycloak local e a busca confirmou que não restou nenhum usuário com aquele nome.
+- Após mais de 5 minutos sem recarregar a página, uma nova pergunta foi respondida sem redirecionar para o login, confirmando a renovação da sessão no fluxo do navegador. O primeiro pedido de roteiro desta revisão exibiu indisponibilidade; os pedidos seguintes, inclusive após atualizar a API, foram respondidos.
 - A página e o tema do Keycloak não passaram por revisão de código.
 
 ## Problemas conhecidos
